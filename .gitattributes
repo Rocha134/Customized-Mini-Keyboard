@@ -4,3 +4,6 @@
 *.sh  text eol=lf
 *.lua text eol=lf
 hardware/bin/* binary
+*.py  text eol=lf
+*.js  text eol=lf
+*.rules text eol=lf

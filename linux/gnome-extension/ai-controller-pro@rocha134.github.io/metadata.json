@@ -1,0 +1,8 @@
+{
+  "uuid": "ai-controller-pro@rocha134.github.io",
+  "name": "AI Controller Pro",
+  "description": "Helper for the AI Controller Pro macropad listener. Tells it which window is focused and types Claude Desktop's keyboard shortcuts into it. It only ever types into, or uses the clipboard of, the apps listed in ~/.config/ai-controller-pro/config.ini.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://github.com/Rocha134/Customized-Mini-Keyboard",
+  "version-name": "0.1.0"
+}
