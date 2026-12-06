@@ -1,0 +1,127 @@
+-- MOCK integration test: runs macos/ai_controller/init.lua against a fake `hs`
+-- API to check wiring and safety rules (S01, S03, A02, A03, E01). It does NOT
+-- prove anything about the real Codex UI. Run: lua tests/test_hs_mock.lua
+package.path = "macos/?.lua;macos/?/init.lua;" .. package.path
+
+local passed, failed = 0, 0
+local function check(name, cond)
+  if cond then passed = passed + 1 else failed = failed + 1; print("FAIL: " .. name) end
+end
+
+-- ---------- fake UI tree
+local function el(role, title, kids, extra)
+  local e = { attrs = { AXRole = role, AXTitle = title, AXChildren = kids or {} }, pressed = 0 }
+  for k, v in pairs(extra or {}) do e.attrs[k] = v end
+  for _, k in ipairs(e.attrs.AXChildren) do k.attrs.AXParent = e end
+  function e:attributeValue(a) return self.attrs[a] end
+  function e:performAction(a) if a == "AXPress" then self.pressed = self.pressed + 1; if self.onPress then self.onPress() end; return true end end
+  return e
+end
+
+local state = { front = "com.openai.codex", alerts = {}, strokes = {}, typed = nil }
+local picker = el("AXPopUpButton", "Terra Medium")
+local composer = el("AXTextArea", nil, nil, { AXValue = "" })
+local menu = {}
+local root = el("AXApplication", "Codex", { el("AXWindow", "w", { picker, composer }), el("AXGroup", "menu", menu) })
+root.attrs.AXFocusedUIElement = composer
+
+local function openMenu()
+  for i = #menu, 1, -1 do menu[i] = nil end
+  for _, lvl in ipairs({ "Light", "Medium", "High", "Extra High" }) do
+    local item = el("AXMenuItem", lvl); item.attrs.AXParent = root
+    item.onPress = function() picker.attrs.AXTitle = "Terra " .. lvl end
+    menu[#menu + 1] = item
+  end
+  local sol = el("AXMenuItem", "GPT Sol"); sol.onPress = function() picker.attrs.AXTitle = "Sol Medium" end
+  menu[#menu + 1] = sol
+end
+
+local app = {}
+function app:bundleID() return state.front end
+function app:pid() return state.front == "com.openai.codex" and 1 or 2 end
+function app:name() return "Codex" end
+function app:focusedWindow() return { id = function() return 7 end } end
+
+local hotkeys = {}
+hs = {
+  alert = { show = function(m) state.alerts[#state.alerts + 1] = m end, closeAll = function() end },
+  screen = { mainScreen = function() end },
+  application = {
+    frontmostApplication = function() return app end,
+    watcher = { activated = 5, new = function(fn) state.watch = fn; return { start = function() end } end },
+  },
+  axuielement = { applicationElement = function() return root end, windowElement = function() return root.attrs.AXChildren[1] end },
+  eventtap = {
+    keyStroke = function(mods, key) state.strokes[#state.strokes + 1] = key; if key == "m" then openMenu() end end,
+    keyStrokes = function(t) state.typed = t end,
+  },
+  timer = { secondsSinceEpoch = os.clock, usleep = function() end,
+    doAfter = function(_, fn) state.pendingTimer = fn; return { stop = function() state.pendingTimer = nil end } end },
+  hotkey = {
+    new = function(mods, key, fn)
+      local id = (type(mods) == "table" and #mods > 0 and table.concat(mods, "+") .. "+" or "") .. key
+      local h = { on = false, fn = fn }
+      function h:enable() self.on = true end
+      function h:disable() self.on = false end
+      hotkeys[id] = h; return h
+    end,
+    bind = function() end,
+  },
+  openConsole = function() end,
+}
+package.loaded["ai_controller_config"] = nil
+
+require("ai_controller")
+local function fire(id) local h = hotkeys[id]; if h and h.on then h.fn(); return true end return false end
+local function lastAlert() return state.alerts[#state.alerts] or "" end
+
+-- S01: keys inactive when another app is in front
+check("hotkeys enabled with Codex in front", hotkeys["f13"].on)
+state.front = "com.apple.Safari"; state.watch(nil, 5, app)
+check("S01 hotkeys disabled for other apps", not hotkeys["f13"].on and not fire("f17"))
+state.front = "com.openai.codex"; state.watch(nil, 5, app)
+
+-- POWER profile selects "Sol" and verifies via picker button
+fire("f15")
+check("M01 profile pressed menu item", menu[#menu].pressed == 1)
+check("M01 verified message", lastAlert():find("✓") ~= nil)
+picker.attrs.AXTitle = "Terra Medium"
+
+-- E01: knob preview then commit
+fire("f20")
+check("E01 preview Medium->High", lastAlert():find("Medium → High") ~= nil)
+fire("shift+f20")
+check("E01 commit applied High", picker.attrs.AXTitle == "Terra High" and lastAlert():find("✓ High") ~= nil)
+
+-- timeout without press discards (autoCommit=false)
+fire("f19"); state.pendingTimer()
+check("timeout discards", picker.attrs.AXTitle == "Terra High" and lastAlert():find("descartado") ~= nil)
+
+-- E02 unknown level -> opens native picker, no fake state
+picker.attrs.AXTitle = "Terra Turbo"
+fire("f20")
+check("E02 unknown level asks user", lastAlert():find("No pude leer") ~= nil)
+picker.attrs.AXTitle = "Terra Medium"
+
+-- A02: STOP without stop button does nothing
+fire("f17")
+check("A02 no active run detected", lastAlert():find("No hay ejecución") ~= nil)
+local stopBtn = el("AXButton", "Stop"); table.insert(root.attrs.AXChildren[1].attrs.AXChildren, stopBtn)
+fire("f17")
+check("A02 stop button pressed", stopBtn.pressed == 1)
+
+-- A03: REVIEW inserts only into empty composer
+fire("f18")
+check("A03 inserted into empty composer", state.typed and state.typed:find("Review the relevant code"))
+state.typed = nil; composer.attrs.AXValue = "my draft"
+fire("f18")
+check("A03 does not touch draft", state.typed == nil and lastAlert():find("ya tiene texto") ~= nil)
+
+-- S03: missing model -> clear warning, no success
+local savedFast = hotkeys["f13"]
+for i = #menu, 1, -1 do menu[i] = nil end
+fire("f13")
+check("S03 missing model warns", lastAlert():find("no encontré") ~= nil)
+
+print(string.format("hs mock tests: %d passed, %d failed", passed, failed))
+os.exit(failed == 0 and 0 or 1)

@@ -1,0 +1,87 @@
+# Notas técnicas y pruebas pendientes
+
+## Hardware: hechos comprobados (5 dic 2026, en este Mac)
+
+- **Identificación:** USB `VID 0x1189 / PID 0x8890`, sin nombre de producto. Expone 3 interfaces HID: dos de teclado (usage 1:6) y una de ratón (1:2).
+- **Programación:** el dispositivo pertenece a la familia `ch57x-2` de [ch57x-keyboard-tool](https://github.com/kriomant/ch57x-keyboard-tool) (v1.7.0, licencia MIT). Los binarios oficiales para macOS y Windows están en `hardware/bin/`, con sus SHA-256.
+- **Keymap:** `hardware/keymap.yaml` se validó y **se escribió en el dispositivo** (`upload`, exit 0). Solo se escribe el mapeo de teclas guardado en el teclado; no es un flash de firmware.
+- **Configuración original:** la herramienta no puede leer el keymap original del dispositivo. Para restaurarlo, usa el software del fabricante ("Mini Keyboard", enlace en el manual) o graba otro YAML.
+
+| Tecla | Envía |
+|---|---|
+| 1 FAST | F13 |
+| 2 BALANCED | F14 |
+| 3 POWER | F15 |
+| 4 NEW CHAT | F16 |
+| 5 STOP | F17 |
+| 6 REVIEW | F18 |
+| Perilla ⟲ | F19 |
+| Perilla ⟳ | F20 |
+| Pulsar perilla | **Shift+F20** |
+
+La pulsación usa Shift+F20 y no F21 porque macOS no tiene código de tecla para F21. Ese mismo mapeo está grabado en las 3 capas del teclado.
+
+## PENDIENTE: pruebas físicas que tienes que hacer tú
+
+### H02: teclas y perilla
+
+En este Mac, desde la carpeta del proyecto:
+
+```bash
+swift hardware/hid-test-macos.swift 60
+```
+
+Pulsa las 6 teclas en orden, gira la perilla a cada lado y púlsala. Deberías ver F13…F20 en el orden de la tabla, y Shift + F20 al pulsar.
+
+Si no aparece nada, dale a la Terminal el permiso **Monitorización de entrada** (Ajustes → Privacidad y seguridad) y repite la prueba. En mi intento no llegó ningún evento: o no se pulsaron teclas o faltaba ese permiso.
+
+- **Si las teclas salen en otro orden:** reordena `hardware/keymap.yaml` y ejecuta `bash hardware/program-macos.sh`.
+- **Si la perilla va al revés:** intercambia `ccw` y `cw`.
+
+### H03: persistencia
+
+Desconecta el teclado, vuelve a conectarlo y repite la prueba H02. Después conéctalo al PC con Windows y prueba que las teclas siguen enviando lo mismo.
+
+### W01 / A01–A03: Windows con Claude Desktop
+
+1. Instala con `install-windows.ps1`.
+2. En Claude, pulsa Ctrl+Shift+I, cuenta en qué posición está cada modelo y ajusta `[profiles]` en el config.
+3. Prueba los perfiles, la perilla y NEW CHAT / STOP / REVIEW.
+
+### M01 / E01–E03: Mac con Codex
+
+1. Instala Codex (ChatGPT.app) y `install-macos.sh`.
+2. Comprueba el bundle ID con `osascript -e 'id of app "ChatGPT"'`. Si no es `com.openai.codex`, ponlo en `bundleIDs`.
+3. Con Codex delante, pulsa **Cmd+Alt+Ctrl+D**. Se abre la consola con los botones y los menús que ve el controlador.
+4. Con esos nombres reales, rellena `profiles.*.match` y `levels`.
+
+## Decisiones técnicas
+
+- **Windows** usa solo los **atajos oficiales** de Claude Desktop ([docs](https://code.claude.com/docs/en/desktop)):
+  - Ctrl+N: nueva sesión.
+  - Esc: detener.
+  - Ctrl+Shift+I: menú de modelo.
+  - Ctrl+Shift+E: menú de esfuerzo.
+  - Teclas 1–9: elegir en el menú.
+
+  Para la perilla, el **menú nativo de esfuerzo funciona como previsualización**: muestra el valor real, cada giro mueve una posición y al pulsar se aplica. Así nunca se muestra un estado supuesto. No uso UI Automation: no podía probarlo sin Windows, y añadía una dependencia frágil.
+- **Mac** usa Hammerspoon y la API de Accesibilidad:
+  - Lee el nivel actual en el botón del selector.
+  - La perilla solo mueve un *candidato*; al pulsar, abre el selector (⌃⇧M), pulsa la opción y vuelve a leer para verificar.
+  - Si no puede leer el nivel, abre el selector nativo y te pide que elijas a mano.
+- **Seguridad:**
+  - Las teclas solo están activas si la app objetivo es la ventana activa. Antes de cada envío se comprueba que el foco no ha cambiado.
+  - REVIEW nunca envía. En Mac, si el cuadro ya tiene texto, no hace nada.
+
+## Limitaciones conocidas: lee esto
+
+1. **Windows, pestaña Chat:** los atajos documentados son los de la pestaña **Code**. En el chat normal, Ctrl+Shift+I/E pueden no existir. Lo probable es que funcionen NEW CHAT (Ctrl+N) y STOP (Esc), pero los perfiles y la perilla podrían no hacer nada.
+2. **Windows:**
+   - **STOP** envía Esc sin poder saber si hay una generación activa. Esc no hace daño cuando no la hay.
+   - **REVIEW** no puede leer el borrador: va al final del texto (Ctrl+End) y pega ahí. No reemplaza nada ni envía.
+   - **Perfiles:** la confirmación es visual (el aviso dice "comprueba en pantalla").
+3. **Mac / Codex:**
+   - No pude probarlo contra Codex real, porque en este Mac solo está Claude.app.
+   - Los nombres de modelo por defecto (Luna, Terra, Sol) salen de la documentación y **seguramente haya que ajustarlos**.
+   - Verificado solo con un mock (`tests/test_hs_mock.lua`).
+4. **F13–F20** también los oye cualquier otro teclado que los envíe. Es raro, porque los teclados normales no tienen esas teclas. El listener no distingue de qué dispositivo vienen.
