@@ -90,6 +90,10 @@ end
 
 local function stroke(sc, app) hs.eventtap.keyStroke(sc[1], sc[2], 0, app) end
 
+-- Apps with a separate effort menu (Claude) set shortcuts.effortPicker;
+-- Codex uses one combined picker.
+local function effortShortcut() return cfg.shortcuts.effortPicker or cfg.shortcuts.modelPicker end
+
 -- Reads the visible model/effort label (the picker button below the composer).
 local function readCurrentLevel(app)
   local found
@@ -187,7 +191,7 @@ local function applyLevel(level)
   if not app then knob:finish(); return end
   local win = app:focusedWindow()
   local okRun, err = pcall(function()
-    stroke(cfg.shortcuts.modelPicker, app)
+    stroke(effortShortcut(), app)
     local item = waitFor(app, function(t, el)
       return el:attributeValue("AXRole") ~= "AXPopUpButton" and T.findLevel(t, cfg.levels) == level
     end)
@@ -215,7 +219,7 @@ local function knobRotate(dir)
     local r = knob:rotate(dir)
     if r.status == "busy" then return end
     if r.status == "unknown" then
-      stroke(cfg.shortcuts.modelPicker, targetApp())
+      stroke(effortShortcut(), targetApp())
       notify("No pude leer el razonamiento actual.\nElige en el menú.", 2.5)
       return
     end

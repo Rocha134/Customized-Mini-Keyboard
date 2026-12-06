@@ -34,8 +34,14 @@ say "Hammerspoon OK"
 mkdir -p "$HS_DIR"
 rm -rf "$HS_DIR/ai_controller"
 cp -R "$HERE/macos/ai_controller" "$HS_DIR/ai_controller"
+# AICP_PRESET=claude-desktop uses macos/presets/claude-desktop.lua (Claude on Mac) instead of Codex.
+SRC_CFG="$HERE/macos/ai_controller/defaults.lua"
+if [[ -n "${AICP_PRESET:-}" ]]; then
+  SRC_CFG="$HERE/macos/presets/${AICP_PRESET}.lua"
+  [[ -f "$SRC_CFG" ]] || { echo "Preset desconocido: $AICP_PRESET"; exit 1; }
+fi
 if [[ ! -f "$HS_DIR/ai_controller_config.lua" ]]; then
-  cp "$HERE/macos/ai_controller/defaults.lua" "$HS_DIR/ai_controller_config.lua"
+  cp "$SRC_CFG" "$HS_DIR/ai_controller_config.lua"
   say "Configuración creada: $HS_DIR/ai_controller_config.lua"
 else
   say "Configuración existente conservada: $HS_DIR/ai_controller_config.lua"

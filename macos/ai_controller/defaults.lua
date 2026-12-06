@@ -11,6 +11,7 @@ return {
   shortcuts = {
     newChat     = { { "cmd" }, "n" },
     modelPicker = { { "ctrl", "shift" }, "m" },  -- combined model + reasoning picker
+    -- effortPicker = { { "cmd", "shift" }, "e" },  -- only for apps with a separate effort menu
   },
 
   -- FAST / BALANCED / POWER. `match` = words of the menu entry to click,
