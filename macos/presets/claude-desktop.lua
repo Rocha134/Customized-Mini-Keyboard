@@ -4,8 +4,7 @@
 -- does not exist yet). Edit THAT copy, then use Hammerspoon > Reload Config.
 return {
   -- Apps where the macropad is active. Anywhere else the keys do nothing.
-  -- Codex lives inside ChatGPT.app since mid-2026; check the real ID with:
-  --   osascript -e 'id of app "ChatGPT"'
+  -- Check the real ID with:  osascript -e 'id of app "Claude"'
   bundleIDs = { "com.anthropic.claudefordesktop" },
 
   -- Native shortcuts of the app (mods, key). Check in the app with Cmd+/.
@@ -18,7 +17,7 @@ return {
 
   -- FAST / BALANCED / POWER. `match` = words of the menu entry to click,
   -- exactly as the app shows them. Put names your account REALLY has.
-  -- Run the diagnostic (Cmd+Alt+Ctrl+D with Codex in front) to see the labels.
+  -- Run the diagnostic (Cmd+Alt+Ctrl+D with Claude in front) to see the labels.
   profiles = {
     fast     = { label = "FAST",     match = { "Haiku" } },   -- menu shows e.g. "Haiku 5.5"
     balanced = { label = "BALANCED", match = { "Sonnet" } },

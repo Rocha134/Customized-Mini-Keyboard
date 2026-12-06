@@ -79,7 +79,7 @@ se confirma con lo que se ve en pantalla y los fallos se anotan en `docs/compati
   - Ctrl+Shift+E: menú de esfuerzo.
   - Teclas 1–9: elegir en el menú.
 
-  Para la perilla, el **menú nativo de esfuerzo funciona como previsualización**: muestra el valor real, cada giro mueve una posición y al pulsar se aplica. Así nunca se muestra un estado supuesto. No uso UI Automation: no podía probarlo sin Windows, y añadía una dependencia frágil.
+  Para la perilla, el **menú nativo de esfuerzo funciona como previsualización**: muestra el valor real, cada giro mueve una posición y al pulsar se aplica. Es la intención de diseño; **sin probar en Windows**. Por seguridad, la pulsación no envía Enter hasta poner `enterConfirms=1` tras comprobar que el menú se abre (si no se abriera, Enter mandaría el borrador). No uso UI Automation: no podía probarlo sin Windows, y añadía una dependencia frágil.
 - **Mac** usa Hammerspoon y la API de Accesibilidad:
   - Lee el nivel actual en el botón del selector.
   - La perilla solo mueve un *candidato*; al pulsar, abre el selector (⌃⇧M), pulsa la opción y vuelve a leer para verificar.

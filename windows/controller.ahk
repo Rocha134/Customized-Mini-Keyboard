@@ -113,8 +113,12 @@ KnobPress() {
         return Notify("Gira la perilla primero")
     SetTimer(KnobTimeout, 0)
     knobOpen := false
+    ; Enter would SEND the draft if the effort menu did not open (e.g. Chat tab).
+    ; It is only sent once someone has checked the menu opens: [knob] enterConfirms=1.
+    if (Ini("knob", "enterConfirms", "0") != "1")
+        return Notify("Confirma el nivel en el menú con Enter (perilla sin calibrar)", 3000)
     if SafeSend(knobHwnd, "{Enter}")
-        Notify("Esfuerzo aplicado. Compruébalo en el selector.", 2000)
+        Notify("Enter enviado. Comprueba el nivel en el selector.", 2000)
 }
 
 KnobTimeout() {

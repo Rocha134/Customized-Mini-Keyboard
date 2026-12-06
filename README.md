@@ -96,15 +96,18 @@ Windows todavía.
 
 | Tecla | Qué hace |
 |---|---|
-| **FAST / BALANCED / POWER** | Cambia al modelo rápido, equilibrado o potente. Si la app pide confirmar el cambio, pulsa la perilla en unos segundos para aceptar; si no, el cambio se cancela solo. |
+| **FAST / BALANCED / POWER** | Cambia al modelo rápido, equilibrado o potente. **En Mac**, si la app pide confirmar el cambio, pulsa la perilla en unos segundos; si no, se cancela solo. En Windows confírmalo a mano. |
 | **Perilla: girar** | Elige el nivel de razonamiento, de uno en uno y sin dar la vuelta. |
 | **Perilla: pulsar** (tecla **Insert**) | Aplica el nivel elegido. Si no la pulsas en unos segundos, no cambia nada. |
 | **NEW CHAT** | Abre una conversación nueva. |
 | **STOP** | Detiene la respuesta en curso. |
 | **REVIEW** | Escribe un prompt de revisión de código en el cuadro de mensaje. **No lo envía**: tú pulsas Enter. |
 
-Cada acción muestra un aviso que dice si se confirmó o si **no se pudo verificar**. El controlador no
-da por hecho un cambio que no pudo comprobar.
+**En Mac**, el cambio de modelo, de nivel y STOP se verifican leyendo la app: el aviso dice ✓ o
+**no se pudo verificar**. NEW CHAT y REVIEW solo confirman que se envió la tecla. **En Windows** ningún
+aviso verifica nada: solo indica que se enviaron las teclas; comprueba el resultado en pantalla.
+En Windows, pulsar la perilla no envía Enter hasta calibrarla (`enterConfirms=1`), para no mandar un
+borrador por accidente.
 
 ## Personalizar
 
@@ -112,24 +115,26 @@ Los nombres de los modelos cambian con cada versión de las apps.
 
 - **Mac:** edita `~/.hammerspoon/ai_controller_config.lua`. En `profiles` pon las palabras del modelo
   tal como aparecen en el menú, y en `levels` los niveles de razonamiento. Luego **Reload Config**.
-  Para ver los nombres reales: con la app delante, pulsa **Cmd+Alt+Ctrl+D**.
+  Para ver los nombres reales: abre el menú de modelos (Codex: ⌃⇧M · Claude: ⌘⇧I) y pulsa **Cmd+Alt+Ctrl+D**; los nombres quedan en `~/.hammerspoon/ai_controller_diag.txt`.
 - **Windows (sin probar):** clic derecho en el icono **H** de la bandeja → *Editar configuración*.
-  En `[profiles]` pon en qué posición del menú de Claude (Ctrl+Shift+I) está cada modelo.
+  En `[profiles]` pon en qué posición del menú de Claude (Ctrl+Shift+I) está cada modelo. Luego clic derecho en **H** → *Reload Script*.
 
 ## Si algo falla
 
 | Problema | Solución |
 |---|---|
 | No pasa nada al pulsar | Comprueba que la app sea la ventana activa. En Mac, revisa el permiso de Accesibilidad. |
-| "No encontré … en el menú de modelos" | Ese modelo no aparece en tu cuenta o tiene otro nombre. Cambia `match` en la configuración. |
+| "No encontré … en el menú de modelos" (Mac) | Ese modelo no aparece en tu cuenta o tiene otro nombre. Cambia `match` en la configuración. |
+| Cambia al modelo equivocado (Windows) | Ajusta en `[profiles]` la posición del modelo en el menú de Ctrl+Shift+I. |
 | La perilla no confirma | Haz clic en el cuadro de mensaje de la app y vuelve a pulsar. |
 | Diagnóstico | Mac: **Cmd+Alt+Ctrl+D**. Windows: **Ctrl+Alt+Shift+D**. |
-| Desinstalar | `bash uninstall-macos.sh` o `.\uninstall-windows.ps1`. Solo borra lo de este proyecto. |
+| Desinstalar | `bash uninstall-macos.sh` o `powershell -ExecutionPolicy Bypass -File .\uninstall-windows.ps1`. Solo borra lo de este proyecto. |
 
 ## Privacidad
 
-Todo corre en tu computadora. No se guarda ni se envía nada: ni conversaciones, ni prompts, ni
-telemetría. No hay cuentas, servidores ni API keys.
+Todo corre en tu computadora y no se envía nada a ningún servidor: sin telemetría, cuentas ni API keys.
+Solo se guardan la configuración y, si ejecutas el diagnóstico, un archivo local con los nombres de
+botones y menús de la app (no el contenido de tus conversaciones; revísalo antes de compartirlo).
 
 ## Para desarrolladores
 

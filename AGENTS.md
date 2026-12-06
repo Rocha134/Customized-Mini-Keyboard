@@ -56,6 +56,9 @@ If it is not there, ask the user to reconnect the USB-C cable.
    `*Name` = label to display. Use the fastest model for fast and the most capable for power.
    If there are fewer than three models, map two profiles to the same one and tell the user.
 4. Reload: re-run the installer with the same flags (it restarts the listener, keeps config).
+   Knob safety: `[knob] enterConfirms=0` by default, so a knob press does not send Enter (if the
+   effort menu did not open, Enter would send the user's draft). Only after the user confirms that
+   turning the knob opens Claude's effort menu, set `enterConfirms=1` and reload.
 5. Diagnostic: ask the user to bring Claude to the front and press **Ctrl+Alt+Shift+D**, then read
    `%APPDATA%\AIControllerPro\diag.txt`. If `¿Es objetivo?: NO` while Claude is in front, set
    `[app] exe=` to the process name shown there.

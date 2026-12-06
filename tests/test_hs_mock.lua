@@ -127,8 +127,9 @@ picker.attrs.AXTitle = "Terra Medium"
 fire("f17")
 check("A02 no active run detected", lastAlert():find("No hay ejecución") ~= nil)
 local stopBtn = el("AXButton", "Stop"); table.insert(window.attrs.AXChildren, stopBtn); stopBtn.attrs.AXParent = window
+stopBtn.onPress = function() for i, c in ipairs(window.attrs.AXChildren) do if c == stopBtn then table.remove(window.attrs.AXChildren, i) end end end
 fire("f17")
-check("A02 stop button pressed", stopBtn.pressed == 1)
+check("A02 stop button pressed and verified", stopBtn.pressed == 1 and lastAlert():find("Detenido") ~= nil)
 
 -- A03: REVIEW inserts only into empty composer
 fire("f18")

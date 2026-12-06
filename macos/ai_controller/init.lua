@@ -236,8 +236,13 @@ local function stop()
       return el:attributeValue("AXRole") == "AXButton" and T.matchesAny(texts(el), cfg.stopWords)
     end)
     if not btn then notify("No hay ejecución activa detectada"); return end
-    btn:performAction("AXPress")
-    notify("■ Detenido")
+    pressButton(app, btn)
+    hs.timer.usleep(600000)
+    local still = walk(win, function(el)
+      return el:attributeValue("AXRole") == "AXButton" and T.matchesAny(texts(el), cfg.stopWords)
+    end)
+    if still then notify("No pude verificar que se detuvo: pulsa Esc o Stop a mano", 3)
+    else notify("■ Detenido") end
   end)
 end
 
