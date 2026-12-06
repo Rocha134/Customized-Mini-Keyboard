@@ -23,7 +23,9 @@ La pulsación usa Shift+F20 y no F21 porque macOS no tiene código de tecla para
 
 ## PENDIENTE: pruebas físicas que tienes que hacer tú
 
-### H02: teclas y perilla
+### H02: teclas y perilla — ✅ VERIFICADO (5 dic 2026, macOS)
+
+Resultado: F13…F18 en el orden de la tabla, F19/F20 un evento por clic de giro, pulsación = Shift+F20. Para repetir la prueba:
 
 En este Mac, desde la carpeta del proyecto:
 
