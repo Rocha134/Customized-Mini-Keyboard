@@ -17,7 +17,7 @@ Solo funciona cuando Claude (Windows) o Codex (Mac) es la ventana activa. En cua
 1. Clona este repo:
 
    ```
-   git clone <URL-de-este-repo>
+   git clone https://github.com/Rocha134/Customized-Mini-Keyboard.git
    ```
 
 2. Ábrelo con **Claude** (pestaña Code) en Windows o con **Codex** en Mac.
