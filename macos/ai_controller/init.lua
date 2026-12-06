@@ -201,10 +201,18 @@ local function selectProfile(name)
     choose(app, item)
     hs.timer.usleep(300000)
     -- Mid-session switches may ask for confirmation. Never confirm on our own:
-    -- the user confirms with a knob press (or Esc to cancel).
+    -- the user confirms with a knob press within cfg.confirmTimeout seconds, else it expires.
     if findDialog(app) then
+      -- The confirmation expires: a press much later must not confirm a stale switch.
       M.pendingConfirm = { app = app, match = p.match, label = p.label }
-      notify(p.label .. ": Claude pide confirmar el cambio.\nPulsa la perilla para confirmar · Esc para cancelar", 5)
+      if M.confirmTimer then M.confirmTimer:stop() end
+      M.confirmTimer = hs.timer.doAfter(cfg.confirmTimeout or 6, function()
+        if M.pendingConfirm then
+          M.pendingConfirm = nil
+          notify("Cambio de modelo cancelado: no se confirmó a tiempo", 3)
+        end
+      end)
+      notify(p.label .. ": Claude pide confirmar el cambio.\nPulsa la perilla en unos segundos para confirmar", cfg.confirmTimeout or 6)
       return
     end
     -- Verified only if the picker button now shows the model.
@@ -282,9 +290,14 @@ local function applyLevel(level)
   if not okRun then notify("Error: " .. tostring(err), 3) end
 end
 
+local function clearPendingConfirm()
+  M.pendingConfirm = nil
+  if M.confirmTimer then M.confirmTimer:stop(); M.confirmTimer = nil end
+end
+
 local function confirmPending()
   local pc = M.pendingConfirm
-  M.pendingConfirm = nil
+  clearPendingConfirm()
   local app = targetApp()
   if not app or app:pid() ~= pc.app:pid() then return end
   local dlg = findDialog(app)
@@ -310,6 +323,8 @@ end
 local function knobRotate(dir)
   return function()
     if not targetApp() then return end
+    -- Turning the knob means the user moved on: drop any pending model confirmation.
+    if M.pendingConfirm then clearPendingConfirm() end
     local r = knob:rotate(dir)
     if r.status == "busy" then return end
     if r.status == "unknown" then
@@ -388,7 +403,7 @@ function M.start()
   M.watcher = hs.application.watcher.new(function(_, event, app)
     if event == hs.application.watcher.activated then
       if knob then knob:cancel() end
-      M.pendingConfirm = nil
+      clearPendingConfirm()
       setEnabled(isTarget(app))
     end
   end)

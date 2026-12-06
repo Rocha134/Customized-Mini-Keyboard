@@ -1,5 +1,15 @@
 # Notas técnicas y pruebas pendientes
 
+## Estado (resumen)
+
+| Parte | Estado |
+|---|---|
+| Keymap y teclas/perilla en macOS | ✅ Probado |
+| Persistencia tras reconectar (macOS) | ✅ Probado |
+| Claude Desktop en Mac | 🟡 Probado en vivo por el autor (perilla, POWER, diálogo de cambio de modelo) |
+| Codex en Mac | 🔴 No probado en vivo |
+| **Windows (controlador y programación del teclado)** | 🔴 **No probado.** Primera validación pendiente: seguir `AGENTS.md` |
+
 ## Hardware: hechos comprobados (5 dic 2026, en este Mac)
 
 - **Identificación:** USB `VID 0x1189 / PID 0x8890`, sin nombre de producto. Expone 3 interfaces HID: dos de teclado (usage 1:6) y una de ratón (1:2).
@@ -33,7 +43,7 @@ En este Mac, desde la carpeta del proyecto:
 swift hardware/hid-test-macos.swift 60
 ```
 
-Pulsa las 6 teclas en orden, gira la perilla a cada lado y púlsala. Deberías ver F13…F20 en el orden de la tabla, y Shift + F20 al pulsar.
+Pulsa las 6 teclas en orden, gira la perilla a cada lado y púlsala. Deberías ver F13…F20 en el orden de la tabla, y Insert al pulsar la perilla.
 
 Si no aparece nada, dale a la Terminal el permiso **Monitorización de entrada** (Ajustes → Privacidad y seguridad) y repite la prueba. En mi intento no llegó ningún evento: o no se pulsaron teclas o faltaba ese permiso.
 
@@ -44,7 +54,10 @@ Si no aparece nada, dale a la Terminal el permiso **Monitorización de entrada**
 
 Desconecta el teclado, vuelve a conectarlo y repite la prueba H02. Después conéctalo al PC con Windows y prueba que las teclas siguen enviando lo mismo.
 
-### W01 / A01–A03: Windows con Claude Desktop
+### W01 / A01–A03: Windows con Claude Desktop — 🔴 NO PROBADO
+
+Nada de esta ruta se ha ejecutado en Windows. Trátala como primera prueba real: cada paso
+se confirma con lo que se ve en pantalla y los fallos se anotan en `docs/compatibility.md`.
 
 1. Instala con `install-windows.ps1`.
 2. En Claude, pulsa Ctrl+Shift+I, cuenta en qué posición está cada modelo y ajusta `[profiles]` en el config.
@@ -87,13 +100,14 @@ Desconecta el teclado, vuelve a conectarlo y repite la prueba H02. Después con�
 
 ## Limitaciones conocidas: lee esto
 
-1. **Windows, pestaña Chat:** los atajos documentados son los de la pestaña **Code**. En el chat normal, Ctrl+Shift+I/E pueden no existir. Lo probable es que funcionen NEW CHAT (Ctrl+N) y STOP (Esc), pero los perfiles y la perilla podrían no hacer nada.
+1. **Windows, pestaña Chat:** los atajos documentados son los de la pestaña **Code**. En el chat normal, Ctrl+Shift+I/E pueden no existir. Lo probable es que funcionen NEW CHAT (Ctrl+N) y STOP (Esc), pero los perfiles y la perilla podrían no hacer nada. Sin probar.
 2. **Windows:**
    - **STOP** envía Esc sin poder saber si hay una generación activa. Esc no hace daño cuando no la hay.
    - **REVIEW** no puede leer el borrador: va al final del texto (Ctrl+End) y pega ahí. No reemplaza nada ni envía.
    - **Perfiles:** la confirmación es visual (el aviso dice "comprueba en pantalla").
 3. **Mac / Codex:**
-   - No pude probarlo contra Codex real, porque en este Mac solo está Claude.app.
+   - No probado en vivo: en este Mac solo hay Claude.app.
    - Los nombres de modelo por defecto (Luna, Terra, Sol) salen de la documentación y **seguramente haya que ajustarlos**.
-   - Verificado solo con un mock (`tests/test_hs_mock.lua`).
-4. **F13–F20** también los oye cualquier otro teclado que los envíe. Es raro, porque los teclados normales no tienen esas teclas. El listener no distingue de qué dispositivo vienen.
+   - Solo verificado con un mock (`tests/test_hs_mock.lua`).
+4. **Mac / Claude Desktop (preset `claude-desktop`):** verificado en vivo solo para la perilla, POWER y el diálogo de cambio de modelo. NEW CHAT, STOP y REVIEW no se han probado en vivo.
+5. **F13–F20 e Insert** también los oye cualquier otro teclado que los envíe. El listener no distingue de qué dispositivo vienen. Es raro, porque los teclados normales no tienen esas teclas. El listener no distingue de qué dispositivo vienen.

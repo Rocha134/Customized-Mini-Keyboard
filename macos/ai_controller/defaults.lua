@@ -38,6 +38,9 @@ return {
   -- whose name contains one of these words. Nothing is ever confirmed on its own.
   confirmWords = { "Switch model", "Switch", "Confirm", "Cambiar" },
 
+  -- Seconds to confirm a model switch with a knob press before it is dropped.
+  confirmTimeout = 6,
+
   -- STOP only presses a visible button whose name contains one of these words.
   stopWords = { "Stop", "Detener", "Interrupt" },
 

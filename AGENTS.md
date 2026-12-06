@@ -5,6 +5,20 @@ owner install **AI Controller Pro**: a 6-key + knob USB macropad that controls
 **Claude Desktop on Windows** and **Codex on macOS**. Talk to the user in **Spanish**.
 The user-facing guide is `README.md`; technical details are in `docs/NOTAS-TECNICAS.md`.
 
+## Read this first: what is tested
+
+- The **keyboard** (keys, knob, persistence) is verified on macOS.
+- **Claude Desktop on macOS** is verified live only for the knob, POWER and the
+  "Switch model?" dialog. NEW CHAT, STOP and REVIEW are not verified live there.
+- **Codex on macOS is NOT verified live.** Its model names and bundle ID must be calibrated.
+- **Windows is NOT verified at all**: neither the AutoHotkey listener nor programming the
+  keyboard from Windows has ever run on a Windows machine.
+
+So on Windows, and the first time on Codex, this setup is a **test run**. Go step by step,
+confirm each result with what the user sees, and record every failure in
+`docs/compatibility.md` (what was tried, what was seen, the exact error or notice). Never
+report a Windows step as working on your own inference.
+
 The macropad is **already programmed** (keys send F13–F20, knob press sends Insert).
 Your job: install the listener for this OS, calibrate it to the model names the user's
 account really has, and walk the user through a short test.
@@ -29,7 +43,7 @@ account really has, and walk the user through a short test.
 
 If it is not there, ask the user to reconnect the USB-C cable.
 
-## Windows (Claude Desktop)
+## Windows (Claude Desktop) — untested
 
 1. Check that Claude Desktop is installed and ask the user which tab they use (Chat or Code).
    The model/effort shortcuts (Ctrl+Shift+I / Ctrl+Shift+E) are documented for the **Code** tab;

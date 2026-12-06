@@ -1,6 +1,8 @@
 # 🎄 AI Controller Pro
 
-Tu miniteclado ya viene programado. Sirve para controlar **Claude Desktop en Windows** y **Codex en Mac** sin tocar el ratón.
+Un miniteclado de 6 teclas y una perilla, ya programado, para controlar tu IA sin tocar el ratón:
+cambiar de modelo, elegir cuánto razonar, abrir una conversación nueva, detener una respuesta o
+preparar una revisión de código.
 
 ```
  ┌──────────┬──────────┬──────────┐
@@ -10,86 +12,113 @@ Tu miniteclado ya viene programado. Sirve para controlar **Claude Desktop en Win
  └──────────┴──────────┴──────────┘
 ```
 
-Solo funciona cuando Claude (Windows) o Codex (Mac) es la ventana activa. En cualquier otra app las teclas no hacen nada.
+## ⚠️ Estado de las pruebas (léelo primero)
 
-## ✨ La forma fácil: que tu IA lo instale
+No todo está probado. Esta tabla dice exactamente qué sí y qué no:
 
-1. Clona este repo:
+| Parte | Estado |
+|---|---|
+| Teclado: keymap grabado y teclas/perilla verificadas | ✅ Probado en macOS (6 teclas, giros y pulsación; se mantiene tras reconectar) |
+| Claude Desktop en **Mac** (controlador de Hammerspoon) | 🟡 Probado en vivo por el autor: perilla (aplicar y verificar), POWER y el diálogo "Switch model?" |
+| Codex en **Mac** | 🔴 No probado en vivo (solo con simulación). Los nombres de modelo hay que ajustarlos |
+| **Windows** (AutoHotkey + Claude Desktop) | 🔴 **No probado.** Ni la instalación ni el controlador se han ejecutado en Windows |
+| Programar el teclado desde **Windows** | 🔴 No probado (requiere UsbDk) |
 
-   ```
+**Windows es la parte que falta por probar.** La primera vez que se use en Windows, el asistente
+debe seguir [`AGENTS.md`](AGENTS.md) como una prueba: cada paso se confirma con lo que se ve en
+pantalla, y cualquier fallo se documenta en [`docs/compatibility.md`](docs/compatibility.md). No
+asumas que funciona.
+
+Detalles, límites y lo que queda por verificar: [`docs/NOTAS-TECNICAS.md`](docs/NOTAS-TECNICAS.md).
+
+## Empezar: la forma fácil (con tu IA)
+
+1. Clona el repo:
+
+   ```bash
    git clone https://github.com/Rocha134/Customized-Mini-Keyboard.git
    ```
 
-2. Ábrelo con **Claude** (pestaña Code) en Windows o con **Codex** en Mac.
-3. Escríbele:
+2. Ábrelo con **Claude** (pestaña Code) en Windows, o con **Codex** en Mac.
+3. Escribe:
 
    > Configura este proyecto en mi computadora siguiendo AGENTS.md
 
-El asistente instala todo, te pide permiso antes de cada paso, ajusta los nombres de los modelos de tu cuenta y te guía en la prueba.
+El asistente comprueba el teclado, te pide permiso antes de instalar cada cosa, ajusta los nombres de
+los modelos de tu cuenta y te guía en la prueba. Si algo falla en Windows, lo anota: es la parte
+pendiente de validar.
 
-Si prefieres hacerlo a mano, sigue los pasos de abajo.
+## Instalación a mano
 
-## Instalación (una sola vez)
+El teclado no necesita drivers. Solo conéctalo por USB-C.
 
-### 1. Conecta el teclado por USB-C
-
-No necesita drivers.
-
-### 2. Instala
-
-**Windows (Claude Desktop):** abre PowerShell en esta carpeta y ejecuta:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
-```
-
-Si no tienes AutoHotkey v2, el instalador te ofrece instalarlo. Es gratis y viene de la fuente oficial (winget).
-
-**Mac (Codex):** abre Terminal en esta carpeta y ejecuta:
+### Mac
 
 ```bash
 bash install-macos.sh
 ```
 
-Si no tienes Hammerspoon, el instalador te ofrece instalarlo. Es gratis y viene de Homebrew.
+El instalador ofrece instalar **Hammerspoon** (gratis, vía Homebrew) y preguntar si arranca al iniciar sesión.
 
-> ⚠️ **Solo en Mac, a mano y una sola vez:** entra en *Ajustes del Sistema → Privacidad y seguridad → Accesibilidad* y activa **Hammerspoon**. Después, en el icono del martillo de la barra de menús, elige **Reload Config**.
+> ⚠️ **Permiso manual, una sola vez:** *Ajustes del Sistema → Privacidad y seguridad → Accesibilidad* →
+> activa **Hammerspoon**. Después, icono del martillo 🔨 en la barra de menús → **Reload Config**.
 
-Los dos instaladores te preguntan si quieres que arranque solo al iniciar sesión.
+Para usarlo con **Claude Desktop en Mac** en lugar de Codex (así lo probó el autor):
 
-### 3. Prueba
+```bash
+AICP_PRESET=claude-desktop bash install-macos.sh
+```
 
-Abre Claude o Codex y pulsa **NEW CHAT**. Arriba de la pantalla aparece un aviso.
+### Windows (sin probar)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
+```
+
+El instalador ofrece instalar **AutoHotkey v2** (gratis, vía winget). Esta ruta no se ha ejecutado en
+Windows todavía.
 
 ## Qué hace cada tecla
 
 | Tecla | Qué hace |
 |---|---|
-| **FAST / BALANCED / POWER** | Cambia al modelo rápido, equilibrado o potente. Si la app pide confirmar el cambio, pulsa la perilla para aceptar o Esc para cancelar. |
-| **Perilla: girar** | Elige el nivel de razonamiento o esfuerzo, de uno en uno y sin dar la vuelta. |
-| **Perilla: pulsar** | Aplica el nivel elegido. Si no la pulsas en unos segundos, no cambia nada. |
+| **FAST / BALANCED / POWER** | Cambia al modelo rápido, equilibrado o potente. Si la app pide confirmar el cambio, pulsa la perilla en unos segundos para aceptar; si no, el cambio se cancela solo. |
+| **Perilla: girar** | Elige el nivel de razonamiento, de uno en uno y sin dar la vuelta. |
+| **Perilla: pulsar** (tecla **Insert**) | Aplica el nivel elegido. Si no la pulsas en unos segundos, no cambia nada. |
 | **NEW CHAT** | Abre una conversación nueva. |
 | **STOP** | Detiene la respuesta en curso. |
 | **REVIEW** | Escribe un prompt de revisión de código en el cuadro de mensaje. **No lo envía**: tú pulsas Enter. |
 
-Cada acción muestra un aviso pequeño que dice si se confirmó o si **no se pudo verificar**. El controlador nunca da por hecho un cambio que no pudo comprobar.
+Cada acción muestra un aviso que dice si se confirmó o si **no se pudo verificar**. El controlador no
+da por hecho un cambio que no pudo comprobar.
 
 ## Personalizar
 
 Los nombres de los modelos cambian con cada versión de las apps.
 
-- **Mac:** edita `~/.hammerspoon/ai_controller_config.lua`. En `profiles` pon las palabras del modelo tal como las muestra Codex, y en `levels` los niveles de razonamiento. Después usa *Reload Config*.
-  - Para ver qué nombres expone Codex: con Codex delante pulsa **Cmd+Alt+Ctrl+D**.
-- **Windows:** clic derecho en el icono **H** de la bandeja → *Editar configuración*. En `[profiles]` pon qué número ocupa cada modelo en el menú de Claude (Ctrl+Shift+I), contando desde arriba. Después usa clic derecho → *Reload Script*.
+- **Mac:** edita `~/.hammerspoon/ai_controller_config.lua`. En `profiles` pon las palabras del modelo
+  tal como aparecen en el menú, y en `levels` los niveles de razonamiento. Luego **Reload Config**.
+  Para ver los nombres reales: con la app delante, pulsa **Cmd+Alt+Ctrl+D**.
+- **Windows (sin probar):** clic derecho en el icono **H** de la bandeja → *Editar configuración*.
+  En `[profiles]` pon en qué posición del menú de Claude (Ctrl+Shift+I) está cada modelo.
 
 ## Si algo falla
 
 | Problema | Solución |
 |---|---|
-| No pasa nada al pulsar | Comprueba que Claude o Codex sea la ventana activa. En Mac, revisa el permiso de Accesibilidad. En Windows, revisa que el icono H esté en la bandeja. |
-| "No encontré … en el selector" | Ese modelo no aparece en tu cuenta. Cambia su nombre en la configuración. |
-| La perilla va al revés (Windows) | En `config.ini`, intercambia `cwKey` y `ccwKey`. |
+| No pasa nada al pulsar | Comprueba que la app sea la ventana activa. En Mac, revisa el permiso de Accesibilidad. |
+| "No encontré … en el menú de modelos" | Ese modelo no aparece en tu cuenta o tiene otro nombre. Cambia `match` en la configuración. |
+| La perilla no confirma | Haz clic en el cuadro de mensaje de la app y vuelve a pulsar. |
 | Diagnóstico | Mac: **Cmd+Alt+Ctrl+D**. Windows: **Ctrl+Alt+Shift+D**. |
 | Desinstalar | `bash uninstall-macos.sh` o `.\uninstall-windows.ps1`. Solo borra lo de este proyecto. |
 
-No se guarda ni se envía nada: ni conversaciones, ni prompts, ni telemetría. Todo funciona en tu computadora, sin cuentas ni API keys.
+## Privacidad
+
+Todo corre en tu computadora. No se guarda ni se envía nada: ni conversaciones, ni prompts, ni
+telemetría. No hay cuentas, servidores ni API keys.
+
+## Para desarrolladores
+
+`bash tests/run-all.sh` ejecuta las pruebas automáticas (lógica de la perilla, reconocimiento de
+texto, integración con un Hammerspoon simulado e instaladores). Estas pruebas **no** sustituyen a las
+pruebas con la app real, que es lo que indica la tabla de arriba.

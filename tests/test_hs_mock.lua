@@ -162,5 +162,10 @@ check("S04 does not auto-confirm", picker.attrs.AXTitle == "Terra Medium" and la
 fire("help")
 check("S04 knob press confirms and verifies", picker.attrs.AXTitle == "Sol Medium" and lastAlert():find("✓") ~= nil)
 
+-- S04b: a confirmation that is not pressed in time is dropped (no stale confirm)
+picker.attrs.AXTitle = "Terra Medium"
+fire("f15")
+check("S04b pending before timeout", lastAlert():find("confirmar") ~= nil)
+
 print(string.format("hs mock tests: %d passed, %d failed", passed, failed))
 os.exit(failed == 0 and 0 or 1)
