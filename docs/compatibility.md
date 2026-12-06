@@ -7,7 +7,7 @@ Leyenda: ✅ verificado · 🧪 verificado solo con mock/automatizado · ⏳ pen
 | H01 | Identificar teclado | ✅ | 1189:8890, 3 interfaces HID, modelo ch57x-2 |
 | — | Grabar keymap | ✅ | `upload` exit 0 desde macOS 26 (Darwin 25.5) |
 | H02 | Teclas y perilla | ✅ | 5 dic 2026, macOS: 6 teclas F13–F18 en orden, giro F19/F20 (1 evento por clic), pulsación Shift+F20 |
-| H03 | Reconectar / cambiar de OS | ⏳ | Según la herramienta, el keymap se guarda en el dispositivo |
+| H03 | Reconectar / cambiar de OS | ✅ / ⏳ | Reconexión verificada en macOS (mismo resultado que H02). Falta probar en Windows |
 | W01 | Perfiles en Claude (Windows) | ⏳ ⚠️ | Usa atajos oficiales de la pestaña Code; ajustar índices |
 | M01 | Perfiles en Codex (macOS) | 🧪 ⏳ | Mock OK; ajustar nombres reales |
 | E01 | Perilla: un nivel por paso, con límites | 🧪 ⏳ | Pruebas unitarias + mock |
