@@ -50,7 +50,7 @@ end
 -- Depth-first walk with limits (Electron trees can be large).
 local function walk(root, visit, maxNodes)
   local count, stack = 0, { root }
-  maxNodes = maxNodes or 6000
+  maxNodes = maxNodes or 20000
   while #stack > 0 and count < maxNodes do
     local el = table.remove(stack)
     count = count + 1
@@ -61,52 +61,116 @@ local function walk(root, visit, maxNodes)
   return nil
 end
 
-local pressableRoles = { AXButton = true, AXMenuItem = true, AXRadioButton = true, AXCell = true,
-  AXPopUpButton = true, AXMenuButton = true, AXRow = true, AXStaticText = true, AXGroup = true }
+local function windowEl(app)
+  local w = app:focusedWindow()
+  return w and ax.windowElement(w) or nil
+end
 
-local function findPressable(app, predicate)
-  return walk(ax.applicationElement(app), function(el)
-    return pressableRoles[el:attributeValue("AXRole") or ""] and predicate(texts(el), el)
+local function focusedEl(app) return ax.applicationElement(app):attributeValue("AXFocusedUIElement") end
+
+-- Only real menu entries (AXMenuItem) of the focused window are candidates.
+-- Never plain text: conversation text may contain the same words.
+local function findMenuItem(app, predicate)
+  local win = windowEl(app)
+  if not win then return nil end
+  return walk(win, function(el)
+    return el:attributeValue("AXRole") == "AXMenuItem" and predicate(texts(el))
   end)
 end
 
-local function press(el)
-  -- Static text inside a menu row is not pressable itself; try the parent too.
-  if el:performAction("AXPress") then return true end
-  local p = el:attributeValue("AXParent")
-  return p and p:performAction("AXPress") or false
-end
-
--- Poll until predicate finds an element or time runs out.
-local function waitFor(app, predicate, secs)
+-- Poll until the menu shows a matching entry or time runs out.
+local function waitForItem(app, predicate, secs)
   local deadline = hs.timer.secondsSinceEpoch() + (secs or cfg.menuWait)
   repeat
-    local el = findPressable(app, predicate)
+    local el = findMenuItem(app, predicate)
     if el then return el end
     hs.timer.usleep(120000)
   until hs.timer.secondsSinceEpoch() > deadline
   return nil
 end
 
+-- Selects a menu entry. Electron menus ignore AXPress on items, so move the
+-- keyboard focus to the entry and press Return (what a user would do);
+-- AXPress is the fallback for native menus.
+local function choose(app, item)
+  item:setAttributeValue("AXFocused", true)
+  hs.timer.usleep(120000)
+  local f = focusedEl(app)
+  if f and texts(f) == texts(item) then
+    hs.eventtap.keyStroke({}, "return", 0, app)
+    return true
+  end
+  return item:performAction("AXPress") ~= nil
+end
+
 local function stroke(sc, app) hs.eventtap.keyStroke(sc[1], sc[2], 0, app) end
+
+-- A confirmation dialog shown by the app (e.g. Claude's "Switch model?").
+local function findDialog(app)
+  local win = windowEl(app)
+  return win and walk(win, function(el)
+    return (el:attributeValue("AXSubrole") or ""):find("Dialog") ~= nil or el:attributeValue("AXRole") == "AXSheet"
+  end) or nil
+end
+
+-- Buttons in Electron also ignore AXPress: focus + Return first.
+local function pressButton(app, btn)
+  btn:setAttributeValue("AXFocused", true)
+  hs.timer.usleep(120000)
+  local f = focusedEl(app)
+  if f and texts(f) == texts(btn) then hs.eventtap.keyStroke({}, "return", 0, app); return true end
+  return btn:performAction("AXPress") ~= nil
+end
 
 -- Apps with a separate effort menu (Claude) set shortcuts.effortPicker;
 -- Codex uses one combined picker.
 local function effortShortcut() return cfg.shortcuts.effortPicker or cfg.shortcuts.modelPicker end
 
--- Reads the visible model/effort label (the picker button below the composer).
+-- The model/effort picker button. With several sessions in one window (split
+-- view) the one closest to the keyboard focus wins.
+local pickerRoles = { AXPopUpButton = true, AXButton = true, AXMenuButton = true }
+local function isPicker(el)
+  if not pickerRoles[el:attributeValue("AXRole") or ""] then return false end
+  local t = texts(el)
+  if cfg.pickerMatch then return t:find(cfg.pickerMatch, 1, true) ~= nil end
+  return T.findLevel(t, cfg.levels) ~= nil
+end
+
+local function pickerText(app)
+  local node = focusedEl(app)
+  for _ = 1, 20 do
+    if not node then break end
+    local found = walk(node, isPicker, 1500)
+    if found then return found:attributeValue("AXTitle") or texts(found) end
+    if node:attributeValue("AXRole") == "AXWindow" then break end
+    node = node:attributeValue("AXParent")
+  end
+  local win = windowEl(app)
+  local found = win and walk(win, isPicker)
+  return found and (found:attributeValue("AXTitle") or texts(found)) or nil
+end
+
 local function readCurrentLevel(app)
-  local found
-  local win = ax.windowElement(app:focusedWindow())
-  if not win then return nil end
-  walk(win, function(el)
-    local role = el:attributeValue("AXRole")
-    if role == "AXButton" or role == "AXPopUpButton" or role == "AXMenuButton" then
-      local lvl = T.findLevel(texts(el), cfg.levels)
-      if lvl then found = lvl; return true end
-    end
-  end)
-  return found
+  local t = pickerText(app)
+  return t and T.findLevel(t, cfg.levels) or nil
+end
+
+-- Re-reads the picker until `ok(text)` or timeout: the app re-renders it after a change.
+local function waitPicker(app, ok, secs)
+  local deadline = hs.timer.secondsSinceEpoch() + (secs or 2)
+  local t
+  repeat
+    hs.timer.usleep(250000)
+    t = pickerText(app)
+    if t and ok(t) then return t, true end
+  until hs.timer.secondsSinceEpoch() > deadline
+  return t, false
+end
+
+-- "Medium Recommended" starts with "Medium"; "Effort Medium" does not.
+local function startsWithWord(text, word)
+  local l, w = text:lower(), word:lower()
+  return l:sub(1, #w) == w and not l:sub(#w + 1, #w + 1):match("%w")
 end
 
 ---------------------------------------------------------------- actions
@@ -127,22 +191,29 @@ local function selectProfile(name)
   local p = cfg.profiles[name]
   return guarded(function(app, win)
     stroke(cfg.shortcuts.modelPicker, app)
-    local item = waitFor(app, function(t, el)
-      return el:attributeValue("AXRole") ~= "AXPopUpButton" and T.matchesAny(t, p.match)
-    end)
+    local item = waitForItem(app, function(t) return T.matchesAny(t, p.match) end)
     if not sameFocus(app, win) then notify("Foco cambiado: cancelado"); return end
     if not item then
-      notify(p.label .. ": no encontré «" .. table.concat(p.match, "/") .. "» en el selector.\nElige manualmente.", 3)
+      hs.eventtap.keyStroke({}, "escape", 0, app)
+      notify(p.label .. ": no encontré «" .. table.concat(p.match, "/") .. "» en el menú de modelos", 3)
       return
     end
-    press(item)
-    hs.timer.usleep(400000)
-    -- Verified only if the picker button (not a menu entry) now shows the model.
-    local now = findPressable(app, function(t, el)
-      local role = el:attributeValue("AXRole")
-      return (role == "AXButton" or role == "AXPopUpButton") and T.matchesAny(t, p.match)
-    end)
-    notify(p.label .. (now and " ✓ " .. table.concat(p.match, "/") or ": seleccionado (no verificado, revisa el selector)"))
+    choose(app, item)
+    hs.timer.usleep(300000)
+    -- Mid-session switches may ask for confirmation. Never confirm on our own:
+    -- the user confirms with a knob press (or Esc to cancel).
+    if findDialog(app) then
+      M.pendingConfirm = { app = app, match = p.match, label = p.label }
+      notify(p.label .. ": Claude pide confirmar el cambio.\nPulsa la perilla para confirmar · Esc para cancelar", 5)
+      return
+    end
+    -- Verified only if the picker button now shows the model.
+    local now, verified = waitPicker(app, function(t) return T.matchesAny(t, p.match) end)
+    if verified then
+      notify(p.label .. " ✓ " .. now:gsub("^Model:%s*", ""))
+    else
+      notify(p.label .. ": no pude verificar el cambio (leo: " .. tostring(now) .. ")", 3)
+    end
   end)
 end
 
@@ -152,18 +223,19 @@ end
 
 local function stop()
   return guarded(function(app)
-    local btn = findPressable(app, function(t, el)
-      return el:attributeValue("AXRole") == "AXButton" and T.matchesAny(t, cfg.stopWords)
+    local win = windowEl(app)
+    local btn = win and walk(win, function(el)
+      return el:attributeValue("AXRole") == "AXButton" and T.matchesAny(texts(el), cfg.stopWords)
     end)
     if not btn then notify("No hay ejecución activa detectada"); return end
-    press(btn)
+    btn:performAction("AXPress")
     notify("■ Detenido")
   end)
 end
 
 local function review()
   return guarded(function(app, win)
-    local focused = ax.applicationElement(app):attributeValue("AXFocusedUIElement")
+    local focused = focusedEl(app)
     local role = focused and focused:attributeValue("AXRole")
     if role ~= "AXTextArea" and role ~= "AXTextField" then
       notify("Haz clic en el cuadro de mensaje y vuelve a pulsar REVIEW", 2.5); return
@@ -192,14 +264,17 @@ local function applyLevel(level)
   local win = app:focusedWindow()
   local okRun, err = pcall(function()
     stroke(effortShortcut(), app)
-    local item = waitFor(app, function(t, el)
-      return el:attributeValue("AXRole") ~= "AXPopUpButton" and T.findLevel(t, cfg.levels) == level
-    end)
+    local item = waitForItem(app, function(t) return startsWithWord(t, level) end)
+      or findMenuItem(app, function(t) return T.findLevel(t, cfg.levels) == level end)
     if not sameFocus(app, win) then notify("Foco cambiado: cancelado"); return end
-    if not item then notify("Nivel «" .. level .. "» no disponible para este modelo", 2.5); return end
-    press(item)
-    hs.timer.usleep(400000)
-    local now = readCurrentLevel(app)
+    if not item then
+      hs.eventtap.keyStroke({}, "escape", 0, app)
+      notify("Nivel «" .. level .. "» no disponible para este modelo", 2.5)
+      return
+    end
+    choose(app, item)
+    local t = waitPicker(app, function(x) return T.findLevel(x, cfg.levels) == level end)
+    local now = t and T.findLevel(t, cfg.levels)
     if now == level then notify("Razonamiento ✓ " .. level)
     else notify("No pude verificar el cambio (leo: " .. tostring(now) .. ")", 3) end
   end)
@@ -207,10 +282,29 @@ local function applyLevel(level)
   if not okRun then notify("Error: " .. tostring(err), 3) end
 end
 
+local function confirmPending()
+  local pc = M.pendingConfirm
+  M.pendingConfirm = nil
+  local app = targetApp()
+  if not app or app:pid() ~= pc.app:pid() then return end
+  local dlg = findDialog(app)
+  if not dlg then notify("El diálogo ya no está abierto"); return end
+  local btn = walk(dlg, function(el)
+    return el:attributeValue("AXRole") == "AXButton" and T.matchesAny(texts(el), cfg.confirmWords)
+  end)
+  if not btn then notify("No encontré el botón de confirmar; hazlo a mano", 3); return end
+  pressButton(app, btn)
+  local now, verified = waitPicker(app, function(t) return T.matchesAny(t, pc.match) end)
+  if verified then notify(pc.label .. " ✓ " .. now:gsub("^Model:%s*", ""))
+  else notify(pc.label .. ": no pude verificar el cambio (leo: " .. tostring(now) .. ")", 3) end
+end
+
 local function knobCommit()
+  if M.pendingConfirm then return confirmPending() end
   if knobTimer then knobTimer:stop(); knobTimer = nil end
   local level = knob:commit()
-  if level then applyLevel(level) end
+  if level then applyLevel(level)
+  else notify("Sin cambios") end
 end
 
 local function knobRotate(dir)
@@ -234,8 +328,6 @@ local function knobRotate(dir)
 end
 
 ---------------------------------------------------------------- diagnostics
--- Cmd+Alt+Ctrl+D with the target app in front: prints button/menu labels
--- (no conversation text: only controls) to the Hammerspoon console.
 -- Cmd+Alt+Ctrl+D with the target app in front: lists button/menu labels (only
 -- controls, never conversation text) to the console and to
 -- ~/.hammerspoon/ai_controller_diag.txt so a setup assistant can read it.
@@ -280,20 +372,23 @@ end
 function M.start()
   knob = Knob.new(knobReader)
   local k = cfg.keys
-  bind(k.fast, selectProfile("fast"))
-  bind(k.balanced, selectProfile("balanced"))
-  bind(k.power, selectProfile("power"))
-  bind(k.newChat, newChat())
-  bind(k.stop, stop())
-  bind(k.review, review())
-  bind(k.knobLeft, knobRotate(-1))
-  bind(k.knobRight, knobRotate(1))
-  bind(k.knobPress, function() if targetApp() then knobCommit() end end)
+  -- Exposed so the `hs` CLI can run each action for diagnostics/tests.
+  M.actions = {
+    fast = selectProfile("fast"), balanced = selectProfile("balanced"), power = selectProfile("power"),
+    newChat = newChat(), stop = stop(), review = review(),
+    knobLeft = knobRotate(-1), knobRight = knobRotate(1),
+    knobPress = function() if targetApp() then knobCommit() end end,
+  }
+  local a = M.actions
+  bind(k.fast, a.fast); bind(k.balanced, a.balanced); bind(k.power, a.power)
+  bind(k.newChat, a.newChat); bind(k.stop, a.stop); bind(k.review, a.review)
+  bind(k.knobLeft, a.knobLeft); bind(k.knobRight, a.knobRight); bind(k.knobPress, a.knobPress)
 
   -- Hotkeys exist only while the target app is frontmost (S01): elsewhere F13-F20 pass through.
   M.watcher = hs.application.watcher.new(function(_, event, app)
     if event == hs.application.watcher.activated then
       if knob then knob:cancel() end
+      M.pendingConfirm = nil
       setEnabled(isTarget(app))
     end
   end)

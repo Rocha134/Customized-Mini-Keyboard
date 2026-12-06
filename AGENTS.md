@@ -5,7 +5,7 @@ owner install **AI Controller Pro**: a 6-key + knob USB macropad that controls
 **Claude Desktop on Windows** and **Codex on macOS**. Talk to the user in **Spanish**.
 The user-facing guide is `README.md`; technical details are in `docs/NOTAS-TECNICAS.md`.
 
-The macropad is **already programmed** (keys send F13–F20, knob press sends Shift+F20).
+The macropad is **already programmed** (keys send F13–F20, knob press sends Insert).
 Your job: install the listener for this OS, calibrate it to the model names the user's
 account really has, and walk the user through a short test.
 
@@ -83,7 +83,7 @@ summary (what works, what does not).
 ## Hardware (only if keys are wrong)
 
 - Test raw keys on macOS: `swift hardware/hid-test-macos.swift 60` (the terminal needs Input
-  Monitoring permission). Expected order: F13 F14 F15 / F16 F17 F18, knob F19 / F20, press Shift+F20.
+  Monitoring permission). Expected order: F13 F14 F15 / F16 F17 F18, knob F19 / F20, press Insert.
 - Fix `hardware/keymap.yaml` and write it with `bash hardware/program-macos.sh` or
   `hardware\program-windows.ps1` (Windows needs UsbDk). This only writes the key mapping, not firmware.
 

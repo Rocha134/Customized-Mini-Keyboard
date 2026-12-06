@@ -4,10 +4,11 @@
 #
 # Layout seen from above, knob on the right:
 #   FAST(F13)     BALANCED(F14)  POWER(F15)    knob: ccw=F19  cw=F20
-#   NEWCHAT(F16)  STOP(F17)      REVIEW(F18)         press=Shift+F20
+#   NEWCHAT(F16)  STOP(F17)      REVIEW(F18)         press=Insert
 #
-# Knob press uses Shift+F20 instead of F21 because macOS has no key code
-# for F21 (Hammerspoon cannot bind it). F13-F20 exist on both OSes.
+# Knob press uses Insert (macOS sees it as the "help" key): macOS has no key
+# code for F21, and a modifier combo like Shift+F20 does not work because the
+# device sends the key before the modifier, so macOS reads a plain F20.
 # The same mapping is written to all 3 layers so an accidental layer
 # switch does not change behaviour.
 model: ch57x-2
@@ -21,19 +22,19 @@ layers:
       - ["f16", "f17", "f18"]
     knobs:
       - ccw: "f19"
-        press: "shift-f20"
+        press: "insert"
         cw: "f20"
   - buttons:
       - ["f13", "f14", "f15"]
       - ["f16", "f17", "f18"]
     knobs:
       - ccw: "f19"
-        press: "shift-f20"
+        press: "insert"
         cw: "f20"
   - buttons:
       - ["f13", "f14", "f15"]
       - ["f16", "f17", "f18"]
     knobs:
       - ccw: "f19"
-        press: "shift-f20"
+        press: "insert"
         cw: "f20"

@@ -8,7 +8,7 @@ let seconds = Double(CommandLine.arguments.dropFirst().first ?? "30") ?? 30
 let names: [Int: String] = [
     0x68: "F13 (FAST)", 0x69: "F14 (BALANCED)", 0x6A: "F15 (POWER)",
     0x6B: "F16 (NEW CHAT)", 0x6C: "F17 (STOP)", 0x6D: "F18 (REVIEW)",
-    0x6E: "F19 (knob left)", 0x6F: "F20 (knob right)", 0xE1: "Left Shift", 0xE5: "Right Shift",
+    0x6E: "F19 (knob left)", 0x6F: "F20 (knob right)", 0x49: "Insert (knob press)",
 ]
 
 let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))

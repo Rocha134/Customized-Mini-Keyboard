@@ -62,6 +62,7 @@ fi
 {
   echo "$BEGIN"
   echo "hs.autoLaunch($AUTOSTART)"
+  echo 'require("hs.ipc")  -- local-only: lets the \`hs\` CLI run diagnostics'
   echo 'aiController = require("ai_controller")'
   echo "$END"
 } >> "$INIT"

@@ -17,15 +17,15 @@
 | 6 REVIEW | F18 |
 | Perilla ⟲ | F19 |
 | Perilla ⟳ | F20 |
-| Pulsar perilla | **Shift+F20** |
+| Pulsar perilla | **Insert** |
 
-La pulsación usa Shift+F20 y no F21 porque macOS no tiene código de tecla para F21. Ese mismo mapeo está grabado en las 3 capas del teclado.
+La pulsación usa **Insert** (macOS la ve como la tecla `help`). No se usa F21 porque macOS no tiene código de tecla para ella. Tampoco sirve Shift+F20: el teclado envía la tecla *antes* que el modificador, así que macOS recibía un F20 normal, es decir, otro giro. Ese mismo mapeo está grabado en las 3 capas del teclado.
 
 ## PENDIENTE: pruebas físicas que tienes que hacer tú
 
 ### H02: teclas y perilla — ✅ VERIFICADO (5 dic 2026, macOS)
 
-Resultado: F13…F18 en el orden de la tabla, F19/F20 un evento por clic de giro, pulsación = Shift+F20. Para repetir la prueba:
+Resultado: F13…F18 en el orden de la tabla, F19/F20 un evento por clic de giro, pulsación = Insert. Para repetir la prueba:
 
 En este Mac, desde la carpeta del proyecto:
 
@@ -74,6 +74,16 @@ Desconecta el teclado, vuelve a conectarlo y repite la prueba H02. Después con�
 - **Seguridad:**
   - Las teclas solo están activas si la app objetivo es la ventana activa. Antes de cada envío se comprueba que el foco no ha cambiado.
   - REVIEW nunca envía. En Mac, si el cuadro ya tiene texto, no hace nada.
+
+## Verificado en vivo con Claude Desktop para Mac (5 dic 2026)
+
+- Menú de modelo (⌘⇧I): las opciones son AXMenuItem (`Opus 5.5`, `Sonnet 5.5`, `Haiku 5.5`, …). El botón del selector se llama `Model: Opus 5.5 High`.
+- Menú de esfuerzo (⌘⇧E): `Low`, `Medium Recommended`, `High`, `Extra`, `Max …`.
+- **AXPress no selecciona en los menús de Electron.** Lo que funciona es poner el foco en la opción y pulsar Return, y así lo hace el controlador.
+- **Perilla:** previsualiza, aplica y verifica (Medium → High → Medium probado en vivo).
+- **POWER:** elige y verifica el modelo.
+- **Cambiar de modelo a mitad de sesión** abre el diálogo "Switch model?". El controlador no confirma nunca por su cuenta: avisa, y una pulsación de la perilla confirma.
+- **Vista dividida (dos sesiones en una ventana):** si el foco no está en el cuadro de mensaje, la lectura puede tomar el selector de la otra sesión. Haz clic en el cuadro de mensaje antes de usar la perilla.
 
 ## Limitaciones conocidas: lee esto
 

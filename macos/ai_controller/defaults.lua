@@ -26,11 +26,17 @@ return {
   -- Ordered reasoning levels, lowest first. Only those visible in the picker
   -- are used; the knob never wraps around.
   levels = { "Light", "Medium", "High", "Extra High", "Max" },
+  -- Optional: text that identifies the model/effort button (e.g. "Model:").
+  -- pickerMatch = nil,
 
   -- Knob: if no press arrives within this many seconds, the pending preview is
   -- discarded (nothing changes). Set autoCommit = true to apply it instead.
   knobTimeout = 3,
   autoCommit = false,
+
+  -- If the app asks to confirm a model switch, a knob press clicks the button
+  -- whose name contains one of these words. Nothing is ever confirmed on its own.
+  confirmWords = { "Switch model", "Switch", "Confirm", "Cambiar" },
 
   -- STOP only presses a visible button whose name contains one of these words.
   stopWords = { "Stop", "Detener", "Interrupt" },
@@ -45,7 +51,7 @@ return {
   keys = {
     fast = "f13", balanced = "f14", power = "f15",
     newChat = "f16", stop = "f17", review = "f18",
-    knobLeft = "f19", knobRight = "f20", knobPress = { { "shift" }, "f20" },
+    knobLeft = "f19", knobRight = "f20", knobPress = "help", -- hardware sends Insert; macOS calls it "help"
   },
 
   -- Seconds to wait for menus to appear.

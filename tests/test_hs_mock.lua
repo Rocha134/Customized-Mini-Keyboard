@@ -9,11 +9,13 @@ local function check(name, cond)
 end
 
 -- ---------- fake UI tree
+local root
 local function el(role, title, kids, extra)
   local e = { attrs = { AXRole = role, AXTitle = title, AXChildren = kids or {} }, pressed = 0 }
   for k, v in pairs(extra or {}) do e.attrs[k] = v end
   for _, k in ipairs(e.attrs.AXChildren) do k.attrs.AXParent = e end
   function e:attributeValue(a) return self.attrs[a] end
+  function e:setAttributeValue(a, v) if a == "AXFocused" and v then root.attrs.AXFocusedUIElement = self end; return self end
   function e:performAction(a) if a == "AXPress" then self.pressed = self.pressed + 1; if self.onPress then self.onPress() end; return true end end
   return e
 end
@@ -22,17 +24,23 @@ local state = { front = "com.openai.codex", alerts = {}, strokes = {}, typed = n
 local picker = el("AXPopUpButton", "Terra Medium")
 local composer = el("AXTextArea", nil, nil, { AXValue = "" })
 local menu = {}
-local root = el("AXApplication", "Codex", { el("AXWindow", "w", { picker, composer }), el("AXGroup", "menu", menu) })
+local menuGroup = el("AXGroup", "menu", menu)
+local window = el("AXWindow", "w", { picker, composer, menuGroup })
+root = el("AXApplication", "Codex", { window })
 root.attrs.AXFocusedUIElement = composer
+-- Transcript text containing a model name must never be clicked.
+local transcript = el("AXStaticText", nil, nil, { AXValue = "Cambia a Luna o Sol" })
+table.insert(window.attrs.AXChildren, 1, transcript)
+transcript.attrs.AXParent = window
 
 local function openMenu()
   for i = #menu, 1, -1 do menu[i] = nil end
   for _, lvl in ipairs({ "Light", "Medium", "High", "Extra High" }) do
-    local item = el("AXMenuItem", lvl); item.attrs.AXParent = root
+    local item = el("AXMenuItem", lvl); item.attrs.AXParent = menuGroup
     item.onPress = function() picker.attrs.AXTitle = "Terra " .. lvl end
     menu[#menu + 1] = item
   end
-  local sol = el("AXMenuItem", "GPT Sol"); sol.onPress = function() picker.attrs.AXTitle = "Sol Medium" end
+  local sol = el("AXMenuItem", "GPT Sol"); sol.attrs.AXParent = menuGroup; sol.onPress = function() picker.attrs.AXTitle = "Sol Medium" end
   menu[#menu + 1] = sol
 end
 
@@ -50,9 +58,20 @@ hs = {
     frontmostApplication = function() return app end,
     watcher = { activated = 5, new = function(fn) state.watch = fn; return { start = function() end } end },
   },
-  axuielement = { applicationElement = function() return root end, windowElement = function() return root.attrs.AXChildren[1] end },
+  axuielement = { applicationElement = function() return root end, windowElement = function() return window end },
   eventtap = {
-    keyStroke = function(mods, key) state.strokes[#state.strokes + 1] = key; if key == "m" then openMenu() end end,
+    keyStroke = function(mods, key)
+      state.strokes[#state.strokes + 1] = key
+      if key == "m" then openMenu()
+      elseif key == "return" then
+        local f = root.attrs.AXFocusedUIElement
+        if f and f.onPress then f.pressed = f.pressed + 1; f.onPress() end
+        for i = #menu, 1, -1 do menu[i] = nil end
+        root.attrs.AXFocusedUIElement = composer
+      elseif key == "escape" then
+        for i = #menu, 1, -1 do menu[i] = nil end
+      end
+    end,
     keyStrokes = function(t) state.typed = t end,
   },
   timer = { secondsSinceEpoch = os.clock, usleep = function() end,
@@ -83,14 +102,15 @@ state.front = "com.openai.codex"; state.watch(nil, 5, app)
 
 -- POWER profile selects "Sol" and verifies via picker button
 fire("f15")
-check("M01 profile pressed menu item", menu[#menu].pressed == 1)
+check("M01 profile selected menu item", picker.attrs.AXTitle == "Sol Medium")
+check("transcript text never clicked", transcript.pressed == 0)
 check("M01 verified message", lastAlert():find("✓") ~= nil)
 picker.attrs.AXTitle = "Terra Medium"
 
 -- E01: knob preview then commit
 fire("f20")
 check("E01 preview Medium->High", lastAlert():find("Medium → High") ~= nil)
-fire("shift+f20")
+fire("help")
 check("E01 commit applied High", picker.attrs.AXTitle == "Terra High" and lastAlert():find("✓ High") ~= nil)
 
 -- timeout without press discards (autoCommit=false)
@@ -106,7 +126,7 @@ picker.attrs.AXTitle = "Terra Medium"
 -- A02: STOP without stop button does nothing
 fire("f17")
 check("A02 no active run detected", lastAlert():find("No hay ejecución") ~= nil)
-local stopBtn = el("AXButton", "Stop"); table.insert(root.attrs.AXChildren[1].attrs.AXChildren, stopBtn)
+local stopBtn = el("AXButton", "Stop"); table.insert(window.attrs.AXChildren, stopBtn); stopBtn.attrs.AXParent = window
 fire("f17")
 check("A02 stop button pressed", stopBtn.pressed == 1)
 
@@ -122,6 +142,25 @@ local savedFast = hotkeys["f13"]
 for i = #menu, 1, -1 do menu[i] = nil end
 fire("f13")
 check("S03 missing model warns", lastAlert():find("no encontré") ~= nil)
+
+-- S04: app asks to confirm the model switch -> never auto-confirm; knob press confirms
+picker.attrs.AXTitle = "Terra Medium"
+local dialog
+local function showDialog()
+  local confirm = el("AXButton", "Switch model")
+  confirm.onPress = function() picker.attrs.AXTitle = "Sol Medium"; for i, c in ipairs(window.attrs.AXChildren) do if c == dialog then table.remove(window.attrs.AXChildren, i) end end end
+  dialog = el("AXGroup", "Switch model?", { el("AXButton", "Cancel"), confirm }, { AXSubrole = "AXApplicationAlertDialog" })
+  dialog.attrs.AXParent = window
+  table.insert(window.attrs.AXChildren, dialog)
+end
+hs.eventtap.keyStroke = (function(orig) return function(mods, key)
+  orig(mods, key)
+  if key == "m" then for _, it in ipairs(menu) do if it.attrs.AXTitle == "GPT Sol" then it.onPress = showDialog end end end
+end end)(hs.eventtap.keyStroke)
+fire("f15")
+check("S04 does not auto-confirm", picker.attrs.AXTitle == "Terra Medium" and lastAlert():find("confirmar") ~= nil)
+fire("help")
+check("S04 knob press confirms and verifies", picker.attrs.AXTitle == "Sol Medium" and lastAlert():find("✓") ~= nil)
 
 print(string.format("hs mock tests: %d passed, %d failed", passed, failed))
 os.exit(failed == 0 and 0 or 1)

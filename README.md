@@ -65,7 +65,7 @@ Abre Claude o Codex y pulsa **NEW CHAT**. Arriba de la pantalla aparece un aviso
 
 | Tecla | Qué hace |
 |---|---|
-| **FAST / BALANCED / POWER** | Cambia al modelo rápido, equilibrado o potente. |
+| **FAST / BALANCED / POWER** | Cambia al modelo rápido, equilibrado o potente. Si la app pide confirmar el cambio, pulsa la perilla para aceptar o Esc para cancelar. |
 | **Perilla: girar** | Elige el nivel de razonamiento o esfuerzo, de uno en uno y sin dar la vuelta. |
 | **Perilla: pulsar** | Aplica el nivel elegido. Si no la pulsas en unos segundos, no cambia nada. |
 | **NEW CHAT** | Abre una conversación nueva. |

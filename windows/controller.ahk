@@ -1,7 +1,7 @@
 ; AI Controller Pro — Windows listener for Claude Desktop (AutoHotkey v2).
 ; Keys come from the macropad (see hardware/keymap.yaml):
 ;   F13 FAST  F14 BALANCED  F15 POWER  F16 NEW CHAT  F17 STOP  F18 REVIEW
-;   F19 knob left  F20 knob right  Shift+F20 knob press
+;   F19 knob left  F20 knob right  Insert knob press
 ; Hotkeys only fire while Claude Desktop is the active window; elsewhere
 ; F13-F20 behave as normal keys.
 #Requires AutoHotkey v2.0
@@ -158,5 +158,5 @@ F17:: StopRun()
 F18:: Review()
 F19:: KnobTurn(-1)
 F20:: KnobTurn(1)
-+F20:: KnobPress()
+Insert:: KnobPress()
 #HotIf
