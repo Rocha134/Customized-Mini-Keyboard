@@ -40,11 +40,18 @@ if [[ -n "${AICP_PRESET:-}" ]]; then
   SRC_CFG="$HERE/macos/presets/${AICP_PRESET}.lua"
   [[ -f "$SRC_CFG" ]] || { echo "Preset desconocido: $AICP_PRESET"; exit 1; }
 fi
-if [[ ! -f "$HS_DIR/ai_controller_config.lua" ]]; then
-  cp "$SRC_CFG" "$HS_DIR/ai_controller_config.lua"
-  say "Configuración creada: $HS_DIR/ai_controller_config.lua"
+CFG_FILE="$HS_DIR/ai_controller_config.lua"
+if [[ ! -f "$CFG_FILE" ]]; then
+  cp "$SRC_CFG" "$CFG_FILE"
+  say "Configuración creada: $CFG_FILE"
+elif [[ -n "${AICP_PRESET:-}" ]] && ! cmp -s "$SRC_CFG" "$CFG_FILE"; then
+  # Asked for a preset explicitly (e.g. switching Codex -> Claude): keep a backup, then apply it.
+  BAK="$CFG_FILE.bak-$(date +%Y%m%d%H%M%S)"
+  cp "$CFG_FILE" "$BAK"
+  cp "$SRC_CFG" "$CFG_FILE"
+  say "Preset '$AICP_PRESET' aplicado. Configuración anterior guardada en: $BAK"
 else
-  say "Configuración existente conservada: $HS_DIR/ai_controller_config.lua"
+  say "Configuración existente conservada: $CFG_FILE"
 fi
 
 # 3. Hook into init.lua without touching the rest of the file

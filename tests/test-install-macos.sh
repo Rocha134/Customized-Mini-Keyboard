@@ -31,5 +31,13 @@ check "I02 user line kept" 'grep -q "user config line" "$INIT"'
 check "I02 module removed" '[[ ! -d "$HOME/.hammerspoon/ai_controller" ]]'
 check "I02 config kept when user says no" '[[ -f "$HOME/.hammerspoon/ai_controller_config.lua" ]]'
 
+# P01: switching to the Claude preset replaces the config and keeps a backup
+CFG="$HOME/.hammerspoon/ai_controller_config.lua"
+printf 'n\n' | AICP_PRESET=claude-desktop bash "$ROOT/install-macos.sh" >/dev/null
+check "P01 preset applied" 'grep -q "com.anthropic.claudefordesktop" "$CFG"'
+check "P01 previous config backed up" 'ls "$CFG".bak-* >/dev/null 2>&1 && grep -q "com.openai.codex" "$CFG".bak-*'
+printf 'n\n' | AICP_PRESET=claude-desktop bash "$ROOT/install-macos.sh" >/dev/null
+check "P01 same preset again: no new backup" '[[ $(ls "$CFG".bak-* | wc -l) -eq 1 ]]'
+
 rm -rf "$FAKE"
 exit $fail

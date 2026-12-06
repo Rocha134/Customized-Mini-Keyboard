@@ -31,6 +31,23 @@ asumas que funciona.
 
 Detalles, límites y lo que queda por verificar: [`docs/NOTAS-TECNICAS.md`](docs/NOTAS-TECNICAS.md).
 
+## Elige tu app en Mac: Codex o Claude Desktop
+
+El controlador de Mac sirve para las dos apps. Solo cambia la configuración que se instala:
+
+| Quiero controlar… | Comando | Estado |
+|---|---|---|
+| **Codex** (predeterminado) | `bash install-macos.sh` | 🔴 Sin probar en vivo: hay que ajustar los nombres de modelo |
+| **Claude Desktop** (pestaña Code) | `AICP_PRESET=claude-desktop bash install-macos.sh` | 🟡 Probado en vivo por el autor: perilla, POWER y el diálogo de cambio de modelo |
+
+Si ya instalaste una de las dos y quieres pasar a la otra, vuelve a ejecutar el comando correspondiente.
+El instalador **guarda una copia** de tu configuración anterior en
+`~/.hammerspoon/ai_controller_config.lua.bak-<fecha>` antes de cambiarla. Nunca borra nada.
+
+Con Claude el instalador usa los atajos oficiales de la pestaña Code: ⌘N (nueva sesión), ⌘⇧I (menú de
+modelo) y ⌘⇧E (menú de esfuerzo). El nombre de la app (`com.anthropic.claudefordesktop`) se configura en
+`bundleIDs`.
+
 ## Empezar: la forma fácil (con tu IA)
 
 1. Clona el repo:
@@ -39,7 +56,8 @@ Detalles, límites y lo que queda por verificar: [`docs/NOTAS-TECNICAS.md`](docs
    git clone https://github.com/Rocha134/Customized-Mini-Keyboard.git
    ```
 
-2. Ábrelo con **Claude** (pestaña Code) en Windows, o con **Codex** en Mac.
+2. Ábrelo con **Claude** (pestaña Code) en Windows, o con **Codex** en Mac. Si tu Mac usa Claude
+   Desktop, dile al asistente: *"Configura el controlador para Claude Desktop en Mac"*.
 3. Escribe:
 
    > Configura este proyecto en mi computadora siguiendo AGENTS.md
@@ -63,11 +81,7 @@ El instalador ofrece instalar **Hammerspoon** (gratis, vía Homebrew) y pregunta
 > ⚠️ **Permiso manual, una sola vez:** *Ajustes del Sistema → Privacidad y seguridad → Accesibilidad* →
 > activa **Hammerspoon**. Después, icono del martillo 🔨 en la barra de menús → **Reload Config**.
 
-Para usarlo con **Claude Desktop en Mac** en lugar de Codex (así lo probó el autor):
-
-```bash
-AICP_PRESET=claude-desktop bash install-macos.sh
-```
+Para Claude Desktop en Mac, ver [Elige tu app en Mac](#elige-tu-app-en-mac-codex-o-claude-desktop).
 
 ### Windows (sin probar)
 

@@ -60,7 +60,14 @@ If it is not there, ask the user to reconnect the USB-C cable.
    `%APPDATA%\AIControllerPro\diag.txt`. If `¿Es objetivo?: NO` while Claude is in front, set
    `[app] exe=` to the process name shown there.
 
-## macOS (Codex)
+## macOS (Codex, or Claude Desktop)
+
+First ask the user which app they want the macropad to control on this Mac:
+- **Codex** (default): install with `bash install-macos.sh`, as below. Untested live.
+- **Claude Desktop** (Code tab): install with `AICP_PRESET=claude-desktop bash install-macos.sh`.
+  The installer keeps a backup of any previous config. Claude on Mac is tested live only for
+  the knob, POWER and the "Switch model?" dialog. Say so to the user.
+
 
 1. Find the Codex app bundle ID (it now lives inside ChatGPT.app):
    `osascript -e 'id of app "ChatGPT"'` (also try `"Codex"`). The default is `com.openai.codex`.
