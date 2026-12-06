@@ -123,6 +123,14 @@ tres piezas:
 - **App de configuración** (GTK 4 + libadwaita): dibuja el teclado como en la mesa (perilla arriba, 3×2),
   edita `~/.config/ai-controller-pro/config.ini` y recarga el listener al guardar.
 
+**Perilla:** el teclado envía cada clic de giro como F19/F20 (pulsar y soltar con 8 ms de diferencia) y
+nunca envía dos clics a menos de ~56 ms. Si se gira más rápido, el propio teclado se salta clics; en el
+PC no se pierde ninguno. En *Ajustes → Sensibilidad de la perilla* se elige cuántos clics hacen un
+paso (`[knob] clicks_per_step`), y se puede hacer que un clic «rápido» cuente por varios pasos
+(`fast_ms`: umbral en ms, 0 = apagado; `fast_steps`). Para medir la rapidez se usa la hora que el
+kernel pone a cada evento, no la hora a la que el listener lo procesa: tras abrir el menú, el listener
+espera `menu_wait` y los clics que llegan mientras tanto se procesan juntos.
+
 **Permisos:** la regla udev (`linux/70-ai-controller-pro.rules`) usa `uaccess`. Da acceso solo al usuario
 sentado delante y solo a ese teclado, tanto para leer sus teclas como para grabarle el keymap. No hace
 falta añadir el usuario al grupo `input`, que permitiría leer todos los teclados.

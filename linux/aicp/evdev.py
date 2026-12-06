@@ -65,7 +65,8 @@ def open_device(path, grab=True):
 
 
 def read_events(fd):
-    """Reads what is pending. Returns [(type, code, value)]; raises OSError on unplug."""
+    """Reads what is pending. Returns [(time, type, code, value)], time in seconds as
+    stamped by the kernel; raises OSError on unplug."""
     out = []
     while True:
         try:
@@ -75,8 +76,8 @@ def read_events(fd):
         if not data:
             raise OSError(errno.ENODEV, "device closed")
         for i in range(0, len(data) - EVENT.size + 1, EVENT.size):
-            _, _, etype, code, value = EVENT.unpack_from(data, i)
-            out.append((etype, code, value))
+            sec, usec, etype, code, value = EVENT.unpack_from(data, i)
+            out.append((sec + usec / 1e6, etype, code, value))
 
 
 def decode(etype, code, value):

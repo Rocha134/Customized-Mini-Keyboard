@@ -101,6 +101,9 @@ class Config:
     knob_timeout: float = 4.0
     enter_confirms: bool = False
     menu_wait_ms: int = 350
+    clicks_per_step: int = 1     # knob clicks needed to move the effort menu one step
+    fast_ms: int = 0             # clicks closer than this count as fast (0 = off)
+    fast_steps: int = 2          # steps per click while spinning fast
     controls: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)
 
@@ -162,6 +165,9 @@ def load(path=None):
     cfg.knob_timeout = _number(get("knob", "timeout", "4"), 4.0, cfg, "knob.timeout")
     cfg.enter_confirms = get("knob", "enter_confirms", "0") in ("1", "true", "yes")
     cfg.menu_wait_ms = int(_number(get("knob", "menu_wait", "350"), 350, cfg, "knob.menu_wait"))
+    cfg.clicks_per_step = min(10, max(1, int(_number(get("knob", "clicks_per_step", "1"), 1, cfg, "knob.clicks_per_step"))))
+    cfg.fast_ms = min(1000, max(0, int(_number(get("knob", "fast_ms", "0"), 0, cfg, "knob.fast_ms"))))
+    cfg.fast_steps = min(5, max(1, int(_number(get("knob", "fast_steps", "2"), 2, cfg, "knob.fast_steps"))))
 
     for name in CONTROLS:
         d = DEFAULT_CONTROLS[name]
@@ -204,6 +210,8 @@ def save(cfg, path=None):
         "cw_key": cfg.cw_key, "ccw_key": cfg.ccw_key,
         "timeout": _fmt(cfg.knob_timeout), "enter_confirms": "1" if cfg.enter_confirms else "0",
         "menu_wait": str(cfg.menu_wait_ms),
+        "clicks_per_step": str(cfg.clicks_per_step),
+        "fast_ms": str(cfg.fast_ms), "fast_steps": str(cfg.fast_steps),
     }
     for name in CONTROLS:
         c = cfg.controls[name]

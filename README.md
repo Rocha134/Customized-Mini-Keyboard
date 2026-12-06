@@ -125,6 +125,10 @@ perilla para elegir qué hace: cambiar de modelo, nueva conversación, detener, 
 cualquiera o el nivel de esfuerzo. Al pulsar una tecla física se ilumina en la app. Si una tecla se
 ilumina en otro sitio, usa **Detectar** y púlsala. **Guardar** aplica los cambios al momento.
 
+En *Ajustes → Sensibilidad de la perilla* eliges cuántos clics hacen un paso del menú de esfuerzo. Si giras
+rápido, el teclado se salta clics (no envía más de ~18 por segundo): activa «Compensar giros rápidos»
+para que cada clic rápido cuente por varios pasos.
+
 ## Qué hace cada tecla
 
 | Tecla | Qué hace |

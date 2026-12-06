@@ -20,7 +20,8 @@ Leyenda:
 | H05 | Identificar y grabar keymap | Windows | 🔴 | Requiere UsbDk. `detect-windows.ps1` y `program-windows.ps1` sin probar |
 | H06 | Persistencia al cambiar de sistema | Windows | 🔴 | Pendiente de H05 |
 | H07 | Identificar teclado | Linux | ✅ | Ubuntu, GNOME 50 (Wayland), kernel 7.0: 1189:8890 con 3 interfaces de entrada (2 de teclado y 1 de ratón), driver `hid-generic`. Una interfaz avisa «couldn't find an input interrupt endpoint» (la de configuración; inofensivo) |
-| H08 | Teclas y perilla | Linux | 🔴 | Sin probar: hace falta la regla udev para leerlas. Prueba: app AI Controller Pro, cada tecla debe iluminarse en su sitio |
+| H08 | Teclas y perilla | Linux | 🟡 | Perilla ✅ (6 dic 2026, evdev en crudo): giro F19/F20, un evento por clic (pulsar y soltar con 8 ms de diferencia), pulsación = Insert (6 de 6). Las 6 teclas, sin probar en Linux |
+| H10 | Perilla: giro rápido | Linux | ⚠️ | El teclado nunca envía dos clics a menos de ~56 ms (~18/s): si se gira más rápido, se salta clics. En el PC no se pierde nada (cero SYN_DROPPED, todo emparejado). Un giro lento dio 27 clics y uno rápido 14. Se compensa con «Compensar giros rápidos» en la app |
 | H09 | Grabar keymap | Linux | 🔴 | `hardware/program-linux.sh` sin probar; ch57x-keyboard-tool para Linux no viene incluido |
 
 ## Mac: Claude Desktop (preset `claude-desktop`)
@@ -70,11 +71,12 @@ punta en un GNOME Shell sin pantalla y aislado, con una ventana de prueba en lug
 | L-01 | Instalar con `install-linux.sh` (regla udev, extensión, servicio, app) | 🧪 🔴 | Probado con un HOME de usar y tirar (`tests/test-install-linux.sh`); sin ejecutar en una sesión real |
 | L-02 | La extensión ve la ventana activa y escribe atajos solo en apps objetivo | 🧪 ✅ | GNOME Shell 50 aislado: rechaza otra app, una ventana distinta y el modo Actividades |
 | L-03 | FAST / BALANCED / POWER en Claude | 🧪 🔴 | En la ventana de prueba llegan Ctrl+Shift+I y la posición. Sin probar en Claude: posiciones sin calibrar |
-| L-04 | Perilla: girar y aplicar | 🧪 🔴 | Llegan Ctrl+Shift+E y Down/Up; Enter no se envía sin calibrar. Sin probar en Claude |
+| L-04 | Perilla: girar y aplicar | ✅ | En vivo con Claude Desktop (6 dic 2026): al girar se abre el menú de esfuerzo y se mueve la selección; con «Pulsar la perilla envía Enter» activado, la pulsación aplica el nivel. Sin activarlo, solo avisa |
 | L-05 | NEW CHAT / STOP / REVIEW | 🧪 🔴 | REVIEW pega al final y no envía; el portapapeles se restaura. Sin probar en Claude |
-| L-06 | Atajos de Claude en Linux | 🔴 | Ctrl+N, Esc, Ctrl+Shift+I y Ctrl+Shift+E están documentados para Windows; en Linux no se han comprobado |
+| L-06 | Atajos de Claude en Linux | 🟡 | Ctrl+Shift+E (menú de esfuerzo) ✅ en vivo. Ctrl+N, Esc y Ctrl+Shift+I, sin comprobar en Linux |
 | L-07 | App de configuración: ver el teclado, editar, Detectar, guardar y recargar | 🧪 ✅ | En la sesión aislada: una pulsación falsa ilumina la tecla y Detectar asigna su código |
-| L-08 | Tomar el teclado en exclusiva (EVIOCGRAB) | 🔴 | Necesario en GNOME: F13 abre Ajustes y F20 silencia el micrófono. Sin probar con el teclado real |
+| L-08 | Tomar el teclado en exclusiva (EVIOCGRAB) | 🟡 | El listener toma las 3 interfaces del teclado real sin aviso de «sin exclusividad». Falta confirmar en pantalla que F20 ya no silencia el micrófono |
+| L-09 | Sensibilidad de la perilla (clics por paso, compensar giros rápidos) | 🧪 | Pruebas unitarias con tiempos del teclado; sin probar en vivo |
 
 ## Automatizado (sin app real)
 

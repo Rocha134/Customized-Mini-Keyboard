@@ -159,8 +159,8 @@ class EvdevTests(unittest.TestCase):
     def test_read_events_from_a_pipe(self):
         r, w = os.pipe()
         os.set_blocking(r, False)
-        os.write(w, evdev.EVENT.pack(0, 0, 1, 184, 1) + evdev.EVENT.pack(0, 0, 0, 0, 0))
-        self.assertEqual(evdev.read_events(r), [(1, 184, 1), (0, 0, 0)])
+        os.write(w, evdev.EVENT.pack(12, 500000, 1, 184, 1) + evdev.EVENT.pack(12, 500000, 0, 0, 0))
+        self.assertEqual(evdev.read_events(r), [(12.5, 1, 184, 1), (12.5, 0, 0, 0)])
         self.assertEqual(evdev.read_events(r), [])
         os.close(w)
         with self.assertRaises(OSError):
@@ -318,6 +318,48 @@ class ControllerTests(unittest.TestCase):
         h.press("KEY_F15")
         h.press("KEY_F18")
         self.assertEqual(h.shell.steps(), ["<Control>k"])
+
+    def spin(self, h, code, times):
+        for t in times:
+            h.c.press(code, when=t)
+
+    def test_knob_clicks_per_step(self):
+        h = Harness()
+        h.cfg.clicks_per_step = 2
+        self.spin(h, "KEY_F20", [0.0, 1.0, 1.2, 1.4, 1.6, 1.8])  # open + 5 clicks -> 2 steps
+        self.assertEqual(h.shell.steps(), ["<Control><Shift>e", "Down", "Down"])
+
+    def test_knob_direction_change_restarts_the_count(self):
+        h = Harness()
+        h.cfg.clicks_per_step = 2
+        self.spin(h, "KEY_F20", [0.0, 1.0])     # open + 1 pending click
+        self.spin(h, "KEY_F19", [1.2, 1.4])     # the pending right click is dropped
+        self.assertEqual(h.shell.steps(), ["<Control><Shift>e", "Up"])
+
+    def test_knob_fast_spin_boost(self):
+        h = Harness()
+        h.cfg.fast_ms, h.cfg.fast_steps = 100, 3
+        self.spin(h, "KEY_F20", [0.0, 1.0, 1.06, 1.5])  # open, slow, fast (60 ms), slow
+        self.assertEqual(h.shell.steps(), ["<Control><Shift>e", "Down", "Down", "Down", "Down", "Down"])
+
+    def test_knob_fast_spin_off_by_default(self):
+        h = Harness()
+        self.spin(h, "KEY_F20", [0.0, 0.05, 0.10, 0.15])
+        self.assertEqual(h.shell.steps(), ["<Control><Shift>e", "Down", "Down", "Down"])
+
+    def test_knob_tuning_round_trip_and_limits(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "config.ini")
+            cfg = config.load(path)
+            cfg.clicks_per_step, cfg.fast_ms, cfg.fast_steps = 3, 80, 2
+            config.save(cfg, path)
+            again = config.load(path)
+            self.assertEqual((again.clicks_per_step, again.fast_ms, again.fast_steps), (3, 80, 2))
+            with open(path) as f:
+                text = f.read().replace("clicks_per_step = 3", "clicks_per_step = 0")
+            with open(path, "w") as f:
+                f.write(text)
+            self.assertEqual(config.load(path).clicks_per_step, 1)  # clamped to at least 1
 
     def test_wheel_codes_can_drive_the_knob(self):
         cfg = config.load("/nonexistent/config.ini")

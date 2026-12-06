@@ -578,6 +578,7 @@ class Window(Adw.ApplicationWindow):
         wait.connect("notify::value", lambda r, _p: self._set("menu_wait_ms", int(r.get_value())))
         knob.add(wait)
         page.add(knob)
+        page.add(self._knob_tuning_group())
 
         status = Adw.PreferencesGroup(title="Estado")
         self.status_rows = {}
@@ -608,6 +609,45 @@ class Window(Adw.ApplicationWindow):
 
         self.settings_holder.set_child(page)
         self._update_status_rows()
+
+    def _knob_tuning_group(self):
+        group = Adw.PreferencesGroup(
+            title="Sensibilidad de la perilla",
+            description="Cómo se convierten los clics de la perilla en pasos del menú de esfuerzo. "
+                        "El teclado no envía más de un clic cada ~56 ms: si giras más rápido, se "
+                        "salta clics. «Compensar giros rápidos» los recupera haciendo que cada "
+                        "clic rápido cuente por varios pasos.")
+        clicks = Adw.SpinRow.new_with_range(1, 10, 1)
+        clicks.set_title("Clics por paso")
+        clicks.set_subtitle("Más clics = la perilla es menos sensible")
+        clicks.set_value(self.cfg.clicks_per_step)
+        clicks.connect("notify::value", lambda r, _p: self._set("clicks_per_step", int(r.get_value())))
+        group.add(clicks)
+
+        fast = Adw.SwitchRow(title="Compensar giros rápidos",
+                             subtitle="Cada clic rápido cuenta por varios pasos")
+        fast.set_active(self.cfg.fast_ms > 0)
+        threshold = Adw.SpinRow.new_with_range(40, 500, 10)
+        threshold.set_title("Un clic es rápido si llega antes de (ms)")
+        threshold.set_subtitle("Girando despacio, tus clics llegan cada 130–400 ms; 100 ms es un buen punto de partida")
+        threshold.set_value(self.cfg.fast_ms or 100)
+        steps = Adw.SpinRow.new_with_range(2, 5, 1)
+        steps.set_title("Pasos por clic rápido")
+        steps.set_value(self.cfg.fast_steps)
+        for row in (threshold, steps):
+            row.set_sensitive(self.cfg.fast_ms > 0)
+
+        def on_fast(row, _p):
+            on = row.get_active()
+            threshold.set_sensitive(on)
+            steps.set_sensitive(on)
+            self._set("fast_ms", int(threshold.get_value()) if on else 0)
+        fast.connect("notify::active", on_fast)
+        threshold.connect("notify::value", lambda r, _p: fast.get_active() and self._set("fast_ms", int(r.get_value())))
+        steps.connect("notify::value", lambda r, _p: self._set("fast_steps", int(r.get_value())))
+        for row in (fast, threshold, steps):
+            group.add(row)
+        return group
 
     def _accel_setting(self, key, title):
         row = Adw.EntryRow(title=title, text=getattr(self.cfg, key))

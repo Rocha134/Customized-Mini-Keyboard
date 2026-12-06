@@ -56,6 +56,10 @@ class Controller:
         self.knob_open = False
         self.knob_window = 0
         self.knob_timer = None
+        self.knob_dir = 0        # direction of the clicks being counted
+        self.knob_clicks = 0     # clicks not yet turned into a step
+        self.knob_last = None    # time of the previous click (pad timestamp)
+        self.when = 0.0
         self.last_shell_warning = -1e9
 
     def reconfigure(self, cfg):
@@ -63,15 +67,17 @@ class Controller:
         self.cfg = cfg
 
     # ------------------------------------------------------------------ entry point
-    def press(self, code):
+    def press(self, code, when=None):
         """Handles one key code from the pad. Returns the control name, or None."""
         control = self.cfg.control_for_code(code)
         if control is None:
             return None
-        self.run(control)
+        self.run(control, when)
         return control.name
 
-    def run(self, control):
+    def run(self, control, when=None):
+        """when: the pad's event time in seconds (used to tell fast knob spins)."""
+        self.when = self.clock() if when is None else when
         if control.action == "none" or self.busy:
             return
         try:
@@ -188,16 +194,33 @@ class Controller:
     # The native effort menu is the preview: it shows the real current value, each
     # turn moves the highlight one step and the press applies it.
     def _knob_turn(self, direction, focus):
+        previous, self.knob_last = self.knob_last, self.when
         if not self.knob_open or self.knob_window != focus.window_id:
             self._send(focus, self.cfg.effort_menu)
             self.knob_open, self.knob_window = True, focus.window_id
+            self.knob_dir, self.knob_clicks = direction, 0
             self._wait_menu()
             self.notify("Esfuerzo: gira para elegir, pulsa la perilla para aplicar", 2500)
         else:
-            self._send(focus, self.cfg.cw_key if direction > 0 else self.cfg.ccw_key)
+            steps = self._knob_steps(direction, previous)
+            if steps:
+                key = self.cfg.cw_key if direction > 0 else self.cfg.ccw_key
+                self._send(focus, *([key] * steps))
         if self.knob_timer is not None:
             self.timers.cancel(self.knob_timer)
         self.knob_timer = self.timers.start(self.cfg.knob_timeout, self._knob_timeout)
+
+    def _knob_steps(self, direction, previous):
+        """Clicks -> menu steps. clicks_per_step makes the knob less sensitive; while
+        spinning fast (clicks closer than fast_ms) each click counts fast_steps times,
+        which makes up for clicks the pad drops on fast spins."""
+        if direction != self.knob_dir:
+            self.knob_dir, self.knob_clicks = direction, 0
+        self.knob_clicks += 1
+        steps, self.knob_clicks = divmod(self.knob_clicks, self.cfg.clicks_per_step)
+        fast = (self.cfg.fast_ms > 0 and previous is not None
+                and (self.when - previous) * 1000 < self.cfg.fast_ms)
+        return steps * (self.cfg.fast_steps if fast else 1)
 
     def _knob_timeout(self):
         self.knob_timer = None
@@ -227,3 +250,4 @@ class Controller:
             self.knob_timer = None
         self.knob_open = False
         self.knob_window = 0
+        self.knob_dir, self.knob_clicks, self.knob_last = 0, 0, None

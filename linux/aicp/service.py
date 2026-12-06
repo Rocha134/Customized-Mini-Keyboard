@@ -205,13 +205,13 @@ class Service:
             log(f"teclado desconectado: {path}")
             self._emit("StatusChanged")
             return GLib.SOURCE_REMOVE
-        for etype, code, value in events:
+        for when, etype, code, value in events:
             for name in evdev.decode(etype, code, value):
                 control = self.cfg.control_for_code(name)
                 # Signal first, so the configuration app lights the key up at once.
                 self._emit("Pressed", GLib.Variant("(ss)", (control.name if control else "", name)))
                 if control:
-                    self.controller.run(control)
+                    self.controller.run(control, when)
         return GLib.SOURCE_CONTINUE
 
     def close_all(self):
