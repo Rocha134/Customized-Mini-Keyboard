@@ -9,6 +9,7 @@
 | Claude Desktop en Mac | 🟡 Probado en vivo por el autor (perilla, POWER, diálogo de cambio de modelo) |
 | Codex en Mac | 🔴 No probado en vivo |
 | **Windows (controlador y programación del teclado)** | 🔴 **No probado.** Primera validación pendiente: seguir `AGENTS.md` |
+| **Linux (GNOME)** | 🧪 Probado de punta a punta en un GNOME Shell aislado con una ventana de prueba. 🔴 Sin probar con Claude real |
 
 ## Hardware: hechos comprobados (5 dic 2026, en este Mac)
 
@@ -98,6 +99,48 @@ se confirma con lo que se ve en pantalla y los fallos se anotan en `docs/compati
 - **Cambiar de modelo a mitad de sesión** abre el diálogo "Switch model?". El controlador no confirma nunca por su cuenta: avisa, y una pulsación de la perilla confirma.
 - **Vista dividida (dos sesiones en una ventana):** si el foco no está en el cuadro de mensaje, la lectura puede tomar el selector de la otra sesión. Haz clic en el cuadro de mensaje antes de usar la perilla.
 
+## Linux (GNOME): cómo funciona
+
+En Wayland un programa normal no puede saber qué ventana está delante ni escribir en ella. Por eso hay
+tres piezas:
+
+- **Listener** (`linux/aicp`, Python sin dependencias de terceros, servicio `systemctl --user`):
+  - lee el miniteclado directamente por evdev (`/dev/input/event*` con USB 1189:8890) y lo **toma en
+    exclusiva** (EVIOCGRAB). Sus teclas no llegan al escritorio. Esto importa en GNOME: F13 es
+    `XF86Tools` (abre Ajustes), F14–F18 son `XF86Launch5–9` y **F20 es `XF86AudioMicMute`**: la perilla
+    silenciaría el micrófono. De paso resuelve el problema de no saber de qué teclado viene F13;
+  - aplica las mismas acciones y reglas que Windows (atajos oficiales; `enter_confirms` apagado; REVIEW
+    pega al final y no envía);
+  - publica un servicio D-Bus (`io.github.rocha134.AIControllerPro`) para la app de configuración:
+    pulsaciones en vivo, estado y recarga.
+- **Extensión de GNOME Shell** (`linux/gnome-extension`, GNOME 45–50):
+  - dice qué ventana tiene el teclado y escribe combinaciones con un teclado virtual de Clutter;
+  - solo escribe, y solo usa el portapapeles, si la ventana es de una app de `[app] ids`. Lee ese valor
+    del archivo de configuración en cada llamada, así que otra app no puede pedirle que escriba en la
+    terminal;
+  - rechaza el envío si la ventana cambió desde que empezó la acción, o si el modo Actividades u otra capa
+    de GNOME tiene el teclado (si no, las teclas acabarían en el buscador).
+- **App de configuración** (GTK 4 + libadwaita): dibuja el teclado como en la mesa (perilla arriba, 3×2),
+  edita `~/.config/ai-controller-pro/config.ini` y recarga el listener al guardar.
+
+**Perilla:** el teclado envía cada clic de giro como F19/F20 (pulsar y soltar con 8 ms de diferencia) y
+nunca envía dos clics a menos de ~56 ms. Si se gira más rápido, el propio teclado se salta clics; en el
+PC no se pierde ninguno. En *Ajustes → Sensibilidad de la perilla* se elige cuántos clics hacen un
+paso (`[knob] clicks_per_step`), y se puede hacer que un clic «rápido» cuente por varios pasos
+(`fast_ms`: umbral en ms, 0 = apagado; `fast_steps`). Para medir la rapidez se usa la hora que el
+kernel pone a cada evento, no la hora a la que el listener lo procesa: tras abrir el menú, el listener
+espera `menu_wait` y los clics que llegan mientras tanto se procesan juntos.
+
+**Permisos:** la regla udev (`linux/70-ai-controller-pro.rules`) usa `uaccess`. Da acceso solo al usuario
+sentado delante y solo a ese teclado, tanto para leer sus teclas como para grabarle el keymap. No hace
+falta añadir el usuario al grupo `input`, que permitiría leer todos los teclados.
+
+**Posiciones:** el listener reconoce cada tecla por el código que envía, no por su sitio. Los códigos por
+defecto son los de `hardware/keymap.yaml`, y la app supone que el teclado está con la perilla arriba (el
+keymap girado 90° a la izquierda). Si una tecla se ilumina en otro sitio, «Detectar» lo corrige. Esto
+también sirve con un teclado de fábrica sin programar: se puede asignar cualquier código, incluso la
+rueda del ratón si la perilla viene configurada así.
+
 ## Limitaciones conocidas: lee esto
 
 1. **Windows, pestaña Chat:** los atajos documentados son los de la pestaña **Code**. En el chat normal, Ctrl+Shift+I/E pueden no existir. Lo probable es que funcionen NEW CHAT (Ctrl+N) y STOP (Esc), pero los perfiles y la perilla podrían no hacer nada. Sin probar.
@@ -111,3 +154,11 @@ se confirma con lo que se ve en pantalla y los fallos se anotan en `docs/compati
    - Solo verificado con un mock (`tests/test_hs_mock.lua`).
 4. **Mac / Claude Desktop (preset `claude-desktop`):** verificado en vivo solo para la perilla, POWER y el diálogo de cambio de modelo. NEW CHAT, STOP y REVIEW no se han probado en vivo.
 5. **F13–F20 e Insert** también los oye cualquier otro teclado que los envíe. El listener no distingue de qué dispositivo vienen. Es raro, porque los teclados normales no tienen esas teclas. El listener no distingue de qué dispositivo vienen.
+6. **Linux:**
+   - Solo GNOME (Wayland). Otros escritorios (KDE, Sway…) no tienen la extensión.
+   - **Sin probar con Claude Desktop real.** Que Ctrl+Shift+I / Ctrl+Shift+E abran los menús de modelo y
+     esfuerzo en la versión de Linux está por comprobar; en apps GTK, Ctrl+Shift+I abre el inspector.
+   - Tras instalar hay que cerrar sesión una vez para que GNOME cargue la extensión.
+   - La extensión expone en el bus de sesión un método que escribe teclas. Cualquier proceso de tu usuario
+     puede llamarlo, pero solo escribe en las apps de `[app] ids` y solo mientras están delante.
+   - Ningún aviso verifica el resultado (como en Windows): comprueba en pantalla.

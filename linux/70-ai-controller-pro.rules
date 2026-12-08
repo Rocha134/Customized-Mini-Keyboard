@@ -1,0 +1,12 @@
+# AI Controller Pro — lets the person logged in at this computer use the macropad
+# (USB 1189:8890). install-linux.sh copies it to /etc/udev/rules.d/.
+#   input: read the pad's key events (the listener grabs them, so the desktop never
+#          sees them).
+#   usb:   write its keymap with ch57x-keyboard-tool without sudo
+#          (hardware/program-linux.sh).
+# "uaccess" gives access only to the user of the active local session, and only to
+# this device; no other keyboard becomes readable.
+ACTION=="remove", GOTO="aicp_end"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="1189", ATTRS{idProduct}=="8890", TAG+="uaccess"
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1189", ATTR{idProduct}=="8890", TAG+="uaccess"
+LABEL="aicp_end"
